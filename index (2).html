@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swachh Saathi</title>
+<meta name="claude:search" content="A working web app for monitoring public toilet hygiene in Pune, with a map of public toilets and AI predictive cleaning. Users report problems by icons, text, voice notes, photos, a button panel or a phone keypad; cleaners log in to do tasks and fill inspection records; supervisors assign and verify; admins watch a live dashboard, usage forecasts and sensor readings. It looks like a clean teal operations product with a live simulation. Also called a smart sanitation platform or facility maintenance system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light;--bg:#eaf6fa;--ink:#03045e;--mut:#4b5b7c;--line:#c9e4ee;--card:#ffffff;--hd:#cdeef7;--teal:#0096c7;--deep:#023e8a;--acc:#ff6b6b;--sun:#ffd166;--ok:#2a9d5c;--warn:#e9a100;--bad:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}html{scroll-padding-top:120px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:6px}h3{font-size:19px}
+p{margin:6px 0}a{color:var(--teal)}
+button,.btn{font:inherit;font-size:15px;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 16px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pri{background:var(--teal);color:#fff;border-color:var(--teal)}.red{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+label{display:grid;gap:5px;font-size:14px;font-weight:500}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut,small{color:var(--mut)}.note{font-size:13px;color:var(--mut)}
+.card{background:var(--card);border-radius:14px;padding:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.pill{font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--line);white-space:nowrap;font-weight:500}
+.pill.ok{background:var(--ok);color:#fff}.pill.warn{background:var(--warn);color:#1b1300}.pill.bad{background:var(--bad);color:#fff}.pill.off{background:var(--mut);color:#fff}
+.s-ok{color:var(--ok)}.s-warn{color:var(--warn)}.s-bad{color:var(--bad)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.bar i.over{background:var(--bad)}
+.scroll{overflow-x:auto}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--card);font-weight:600;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px 3px 9em}.stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--mut)}.stack td:empty{display:none}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#top{position:sticky;top:0;z-index:10;background:var(--hd);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+#top .bar1{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(4vw,16px)}
+.logo{font:800 24px Archivo,sans-serif;color:var(--deep);line-height:1.1;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo svg{flex:none}
+#top .r{display:flex;align-items:center;gap:10px}
+#bMode{font-size:12px}
+#who{font-size:13px;color:var(--mut);text-align:right;line-height:1.2}
+#clock{font:600 20px Archivo,sans-serif}
+#top button{background:var(--bg);border-color:var(--line);color:var(--ink)}
+#more{width:44px;padding:0;font-size:22px}
+nav.scroll{display:flex;gap:2px;padding:0 max(4vw,16px);border-top:1px solid var(--line)}
+nav a{flex:none;color:var(--mut);text-decoration:none;padding:10px 12px;font-size:14.5px;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--acc);font-weight:600}
+@media(max-width:560px){#who{display:none}}
+</style>
+<header id="top">
+ <div class="bar1">
+  <a class="logo" href="#home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2C15 2 6 13 6 19a9 9 0 0 0 18 0C24 13 15 2 15 2z" fill="#7fd6dc"/><path d="M10 19.5h3l1.5-3 2.5 6 1.5-3H21" stroke="#0b4f57" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Swachh Saathi<small style="display:block;font:500 12px Inter,sans-serif;color:var(--mut)">स्वच्छ साथी · your cleanliness companion</small></span></a>
+  <div class="r"><span class="pill" id="bMode">Demo mode</span><span id="who">Not logged in</span><span id="clock">08:10</span><button id="play" aria-label="Pause simulation">Pause</button><button id="more" aria-label="Menu" aria-haspopup="menu">&#8942;</button></div>
+ </div>
+ <nav class="scroll" id="nav" aria-label="Pages"></nav>
+</header>
+
+<!-- ================= HOME ================= -->
+<style>
+.hero{background:linear-gradient(135deg,var(--hd) 0%,var(--bg) 70%);color:var(--ink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;color:var(--ink)}
+.hero p{color:var(--mut);font-size:17px;max-width:34em}
+.hero .row{margin-top:18px}
+.hero .btn{background:var(--bg);border-color:var(--line);color:var(--ink)}.hero .btn.red{background:var(--acc);border-color:var(--acc)}
+.board{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:8px;box-shadow:0 18px 40px #0096c722}
+.board .bh{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
+.bt{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;color:var(--ink);text-decoration:none}
+.bt b{font:800 24px Archivo,sans-serif}.bt span{font-size:14px;line-height:1.25}.bt small{color:var(--mut);display:block;font-size:12.5px}
+.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:18px}
+.four .card h3{margin:6px 0}
+.ico{width:40px;height:40px;border-radius:10px;background:var(--teal);display:grid;place-items:center}
+.steps{display:grid;gap:8px;margin-top:16px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:12px}
+.step b{width:40px;height:40px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-family:Archivo}
+.feat a{display:block;text-decoration:none;color:inherit;height:100%}
+.feat ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.feat .go{color:var(--teal);font-weight:600;font-size:14px;margin-top:8px;display:block}
+footer{background:var(--hd);color:var(--ink)}
+</style>
+<main id="p-home" data-page="home">
+ <section class="hero band"><div class="wrap">
+  <div>
+   <h1>Clean toilets before anyone has to complain</h1>
+   <p style="font-weight:600;color:var(--ink)">We don't wait for complaints. We predict when a toilet will need cleaning and act before it gets dirty.</p>
+   <p>Swachh Saathi reads four signals from every toilet: what users report, what cleaners record, how many people use it, and what its sensors detect. It turns them into one live health score and sends a cleaner before the toilet gets dirty.</p>
+   <div class="row"><a class="btn red" href="#report">Report a problem</a><a class="btn" href="#dashboard">Open dashboard</a><a class="btn" href="#ai">AI predictive cleaning</a><a class="btn" href="#map">Toilet map</a></div>
+  </div>
+  <div class="board" aria-label="Live toilet status"><div class="bh"><span>Real Pune toilets · live readings simulated</span><span id="hClock"></span></div><div id="hBoard" style="display:grid;gap:8px"></div></div>
+ </div></section>
+
+ <section class="band"><div class="wrap">
+  <h2>Four signals, one score</h2>
+  <p class="mut">Each toilet gets a health score from 0 to 100. Below 45, or at its use limit, a cleaner is sent automatically.</p>
+  <div class="four" id="hFour"></div>
+ </div></section>
+
+ <section class="band" style="padding-top:0"><div class="wrap g2">
+  <div><h2>How it works</h2><div class="steps" id="hSteps"></div></div>
+  <div><h2>Every user can report</h2><p class="mut">With a smartphone, a basic phone, or no phone at all.</p>
+   <div class="tbl" style="margin-top:12px"><table><thead><tr><th>User has</th><th>How they report</th></tr></thead><tbody>
+    <tr><td>Smartphone</td><td>Scan the QR code: icons, text, voice note or photo. No login, no app.</td></tr>
+    <tr><td>Basic keypad phone</td><td>Call the toll-free line and press a number</td></tr>
+    <tr><td>No phone</td><td>Button panel at the exit: rating and problem buttons</td></tr>
+    <tr><td>Needs help</td><td>Tell the attendant, who logs it for them</td></tr>
+   </tbody></table></div></div>
+ </div></section>
+
+ <section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Everything in the platform</h2>
+  <div class="g3 feat" style="margin-top:14px" id="hFeat"></div>
+ </div></section>
+ <footer class="band"><div class="wrap row sp"><span><b>Swachh Saathi</b> · Problem statement PS17 · Team The Merge Conflict</span><span class="note">Toilet locations are real places in Pune. People and sensor readings are simulated for the demo.</span></div></footer>
+</main>
+
+<!-- ================= REPORT ================= -->
+<style>
+.phone{max-width:430px;width:100%;margin:0 auto;border:10px solid var(--deep);border-radius:34px;background:var(--bg);padding:18px 16px;box-shadow:0 18px 40px #0002}
+.phone .hdr{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);padding:4px;border-radius:12px;margin:10px 0}
+.tabs button{border:0;background:none;min-height:40px;padding:0;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--teal);color:#fff}
+.icons{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.icons button{flex-direction:column;min-height:74px;font-size:14px;padding:8px}
+.icons button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.icons svg{width:26px;height:26px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--teal);flex:none}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0 0;display:grid;gap:6px}
+legend{font-weight:600;font-size:14px;padding:0 4px}
+.stars{display:flex;gap:4px}.stars button{width:44px;padding:0;font-size:18px}.stars button[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#1b1300}
+.panel{background:#d8dee0;border-radius:18px;padding:16px;color:#0b2a33;display:grid;gap:10px}
+:root[data-theme=dark] .panel{background:#2a3538;color:#e4f3f5}
+.rate3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rate3 button{min-height:70px;border-radius:50%;aspect-ratio:1;width:70px;justify-self:center;font-weight:600;color:#fff;border:0}
+.pb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pb button{min-height:56px;font-size:13px;background:#fff;color:#0b2a33}
+.led{width:12px;height:12px;border-radius:50%;background:#7a8a8e;display:inline-block}.led.on{background:#2ee07a;box-shadow:0 0 10px #2ee07a}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px}
+.keys button{min-height:48px;font-weight:600}
+.trk li{list-style:none;background:var(--card);border-radius:10px;padding:10px 12px;margin-top:8px}
+.prog{display:flex;gap:4px;margin-top:6px}.prog i{flex:1;height:6px;border-radius:4px;background:var(--line)}.prog i.on{background:var(--ok)}
+</style>
+<main id="p-report" data-page="report" hidden>
+ <section class="band"><div class="wrap">
+  <h2>Report a problem</h2>
+  <p class="mut">Three ways in, so everyone can report. Everything sent here appears on the dashboard straight away.</p>
+  <div class="g2" style="margin-top:16px;align-items:start">
+   <div>
+    <div class="phone">
+     <div class="hdr"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg></div><div><b>Scanned QR code</b><div class="note">No login, no app needed</div></div></div>
+     <label for="rT">Toilet<select id="rT"></select></label>
+     <div class="row" style="margin-top:8px"><label for="rLang" style="flex:1">Language<select id="rLang"><option>English</option><option>मराठी</option><option>हिंदी</option></select></label></div>
+     <div class="tabs" role="tablist" id="rTabs">
+      <button role="tab" aria-selected="true" data-m="icons">Icons</button><button role="tab" aria-selected="false" data-m="text">Text</button><button role="tab" aria-selected="false" data-m="voice">Voice</button><button role="tab" aria-selected="false" data-m="photo">Photo</button>
+     </div>
+     <div data-mode="icons"><div class="icons" id="rIcons"></div></div>
+     <div data-mode="text" hidden><label for="rTx">Describe the problem in any language<textarea id="rTx" rows="3" placeholder="e.g. इथे पाणी नाहीये"></textarea></label><p class="note" id="rTxAi"></p></div>
+     <div data-mode="voice" hidden>
+      <label for="rVo">Voice note (any language)<input id="rVo" type="file" accept="audio/*"></label>
+      <button type="button" id="rVoDemo" style="margin-top:8px;width:100%">Use a sample voice note</button>
+      <p class="note" id="rVoTxt">Speech-to-text turns the voice note into text, and AI picks the problem. You can correct it before sending.</p>
+     </div>
+     <div data-mode="photo" hidden>
+      <label for="rPh">Take or choose a photo<input id="rPh" type="file" accept="image/*"></label>
+      <button type="button" id="rPhDemo" style="margin-top:8px;width:100%">Use a sample photo</button>
+      <p class="note" id="rPhTxt">AI looks at the photo and tags the problem.</p>
+     </div>
+     <div style="margin-top:12px"><span style="font-size:14px;font-weight:500">How clean is it overall?</span><div class="stars" id="rStars"></div></div>
+     <fieldset id="rWomen"><legend>Safety checks</legend>
+      <label class="chk"><input type="checkbox" id="w1">Door lock not working</label>
+      <label class="chk"><input type="checkbox" id="w2">Lighting is poor</label>
+      <label class="chk"><input type="checkbox" id="w3">No sanitary pads available</label>
+      <label class="chk"><input type="checkbox" id="w4">Disposal bin full or missing</label>
+      <label class="chk"><input type="checkbox" id="w5">I don't feel safe here</label>
+     </fieldset>
+     <label for="rPhn" style="margin-top:12px">Phone number for a text when it's fixed (optional)<input id="rPhn" type="tel" inputmode="tel" placeholder="Leave blank to stay anonymous"></label>
+     <label class="chk" style="margin-top:10px"><input type="checkbox" id="rNear" checked>Location check: phone is near this toilet</label>
+     <button class="pri" id="rGo" style="width:100%;margin-top:12px">Send report</button>
+     <p class="note" id="rMsg" role="status"></p>
+    </div>
+    <p class="note" style="text-align:center">The microphone and camera are replaced by file uploads and samples in this demo.</p>
+   </div>
+
+   <div style="display:grid;gap:20px">
+    <div class="card"><h3>No phone: button panel at the exit</h3><p class="mut">Press a rating or a problem. The light blinks to confirm.</p>
+     <label for="pT" style="margin:8px 0">Panel at toilet<select id="pT"></select></label>
+     <div class="panel">
+      <div class="row sp"><b>How was it?</b><span class="led" id="led"></span></div>
+      <div class="rate3"><button data-r="Clean" style="background:#1f9d55">Clean</button><button data-r="Okay" style="background:#d99a00">Okay</button><button data-r="Dirty" style="background:#e5383b">Dirty</button></div>
+      <b>Problem?</b><div class="pb" id="pBtns"></div>
+      <button class="red" id="pSos">SOS emergency</button>
+     </div>
+     <p class="note" id="pMsg" role="status">One press counts a little. Many presses in a short time confirm a real problem.</p>
+    </div>
+    <div class="card"><h3>Basic phone: toll-free line</h3><p class="mut">Call, then press a number. Choose the toilet first.</p>
+     <label for="kT" style="margin:8px 0">Calling about<select id="kT"></select></label>
+     <div class="keys" id="keys"></div>
+     <p class="note" id="kMsg" role="status"></p>
+    </div>
+    <div class="card"><h3>Attendant logs it for someone</h3>
+     <div class="g2" style="gap:10px"><label for="aT">Toilet<select id="aT"></select></label><label for="aC">Problem<select id="aC"></select></label></div>
+     <button class="pri" id="aGo" style="margin-top:10px">Log complaint</button><p class="note" id="aMsg" role="status"></p>
+    </div>
+    <div class="card"><h3>Track your reports</h3><ul class="trk" id="trk" style="padding:0;margin:0"></ul></div>
+   </div>
+  </div>
+ </div></section>
+</main>
+
+<!-- ================= DASHBOARD ================= -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border-top:4px solid var(--teal);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:800 30px Archivo,sans-serif}.kpi span{font-size:13px;color:var(--mut)}.kpi.hot b{color:var(--bad)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}.filters button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tc{background:var(--card);border-radius:12px;padding:12px;display:grid;gap:6px;border:2px solid transparent;cursor:pointer}
+.tc[aria-pressed=true]{border-color:var(--teal)}
+.tc .score{font:800 28px Archivo,sans-serif}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:360px;overflow:auto}
+.list li{background:var(--card);border-radius:10px;padding:10px 12px;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.list li.bad{box-shadow:inset 4px 0 var(--bad)}.list li.warn{box-shadow:inset 4px 0 var(--warn)}.list li.ok{box-shadow:inset 4px 0 var(--ok)}
+.list .t{font-size:13px;color:var(--mut)}
+.cat{display:grid;grid-template-columns:120px minmax(0,1fr) 30px;gap:8px;align-items:center;margin-bottom:7px;font-size:14px}.cat .bar{height:14px}.cat .bar i{background:var(--acc)}
+.det{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.big{font:800 52px Archivo,sans-serif;line-height:1}
+</style>
+<main id="p-dashboard" data-page="dashboard" hidden>
+ <section class="band"><div class="wrap">
+  <div class="row sp"><h2>Admin dashboard</h2><span class="note">Real Pune toilet locations. Cleaners and readings are simulated.</span></div>
+  <div class="kpis" id="dK" style="margin-top:12px"></div>
+  <div class="g2" style="margin-top:6px">
+   <div><div class="filters" id="dF"></div><div class="cards" id="dCards"></div></div>
+   <div class="card" style="margin-top:14px" id="dDet"></div>
+  </div>
+ </div></section>
+ <section class="band" style="padding-top:0"><div class="wrap g3">
+  <div><h3 style="margin-bottom:10px">Alerts</h3><ul class="list" id="dAl"></ul></div>
+  <div><h3 style="margin-bottom:10px">Cleaners</h3><ul class="list" id="dCl"></ul></div>
+  <div><h3 style="margin-bottom:10px">What users report most</h3><div id="dCat"></div><p class="note" id="dMode"></p></div>
+ </div></section>
+ <section class="band" style="padding-top:0"><div class="wrap">
+  <h3 style="margin-bottom:10px">Repair tickets</h3>
+  <div class="tbl"><table class="stack"><thead><tr><th>Ticket</th><th>Toilet</th><th>Problem</th><th>Raised</th><th>Status</th><th>Level</th></tr></thead><tbody id="dTk"></tbody></table></div>
+ </div></section>
+</main>
+
+<!-- ================= USAGE ================= -->
+<style>
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat div{background:var(--card);border-radius:12px;padding:12px}.stat b{display:block;font:800 24px Archivo,sans-serif}.stat span{font-size:13px;color:var(--mut)}
+svg.chart{width:100%;display:block}
+.heat{display:grid;grid-template-columns:40px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mut)}
+.heat i{aspect-ratio:1;border-radius:3px;display:block}
+</style>
+<main id="p-usage" data-page="usage" hidden>
+ <section class="band"><div class="wrap">
+  <h2>Facility usage patterns</h2>
+  <p class="mut">How much, when and how fast each toilet is used. Busy toilets get a lower use limit, more cleanings and more time per cleaning.</p>
+  <div class="chips" id="uChips" style="margin:14px 0"></div>
+  <div class="stat" id="uStat"></div>
+  <div class="g2" style="margin-top:20px">
+   <div class="card"><h3>AI forecast for today</h3><svg class="chart" id="uFc" height="200" role="img" aria-label="Expected uses per hour with planned cleanings"></svg><p class="note" id="uFcN"></p></div>
+   <div class="card"><h3>Counting real uses</h3><p class="mut">We count uses, not people: two visits make the toilet dirty twice. Three sensors check each other.</p><div id="uCnt"></div></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h3>Typical week</h3><p class="note">Darker means busier. Learned from past counts.</p><div class="scroll"><div class="heat" id="uHeat" style="min-width:560px"></div></div></div>
+  <h3 style="margin:24px 0 10px">Attention level of every toilet</h3>
+  <div class="tbl"><table class="stack"><thead><tr><th>Toilet</th><th>Attention</th><th>Uses today</th><th>Use limit</th><th>Cleanings planned</th><th>Time per cleaning</th><th>Dirt rate</th></tr></thead><tbody id="uTbl"></tbody></table></div>
+  <div class="card" style="margin-top:20px"><h3>How the AI plans cleaning</h3><div class="steps" id="uAi"></div></div>
+ </div></section>
+</main>
+
+<!-- ================= SENSORS ================= -->
+<style>
+.sens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-top:16px}
+.sc{background:var(--card);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start}
+.sc .v{font:800 24px Archivo,sans-serif}
+.sc .nm{font-size:13px;color:var(--mut)}
+input[type=range]{padding:0;min-height:30px;accent-color:var(--teal);border:0;background:none}
+.auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.auto div{background:var(--card);border-radius:12px;padding:12px}
+</style>
+<main id="p-sensors" data-page="sensors" hidden>
+ <section class="band"><div class="wrap">
+  <h2>Sensors</h2>
+  <p class="mut">One ESP32 box per toilet connects every sensor over one WiFi link. No cameras or microphones inside. Drag a reading to simulate it.</p>
+  <div class="chips" id="sChips" style="margin:14px 0"></div>
+  <div class="row sp"><h3 id="sName"></h3><span class="pill" id="sScore"></span></div>
+  <div class="sens" id="sGrid"></div>
+  <h3 style="margin-top:24px">Automatic actions</h3><div class="auto" id="sAuto"></div>
+  <h3 style="margin-top:24px">Sensor health</h3><div id="sHealth" class="note" style="margin-top:6px"></div>
+ </div></section>
+</main>
+
+<!-- ================= INSPECTIONS ================= -->
+<main id="p-inspections" data-page="inspections" hidden>
+ <section class="band"><div class="wrap">
+  <h2>Inspection records</h2>
+  <p class="mut">Every cleaning is logged with who, where, when and proof. Records are checked against sensors and user feedback.</p>
+  <div class="row" style="margin:14px 0"><label for="iT">Toilet<select id="iT"></select></label><label for="iR">Result<select id="iR"><option value="">All</option><option>Verified</option><option>Flagged</option><option>Ticket</option></select></label></div>
+  <div class="tbl"><table class="stack"><thead><tr><th>Record</th><th>Toilet</th><th>Cleaner</th><th>Visit type</th><th>Reason</th><th>Start</th><th>End</th><th>Duration</th><th>Before / after</th><th>Result</th></tr></thead><tbody id="iTb"></tbody></table></div>
+  <p class="note">Select a record to see all its details.</p>
+ </div></section>
+</main>
+
+<!-- ================= LOGIN ================= -->
+<main id="p-login" data-page="login" hidden>
+ <section class="band"><div class="wrap">
+  <h2>Log in</h2><p class="mut" id="lWhy">Workers, supervisors and admins log in with their own ID and password.</p>
+  <div class="g2" style="margin-top:16px;align-items:start"><div id="lForm"></div>
+   <div class="card"><h3>Who can see what</h3>
+    <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Role</th><th>Opens</th></tr></thead><tbody>
+     <tr><td>Public (no login)</td><td>Home, toilet map, report a problem, AI predictive cleaning</td></tr>
+     <tr><td>Worker / cleaner</td><td>Worker app: tasks, checklist, photos</td></tr>
+     <tr><td>Supervisor</td><td>Supervisor page, dashboard, sensors, inspection records</td></tr>
+     <tr><td>Admin</td><td>Dashboard, sensors, inspection records, settings</td></tr>
+    </tbody></table></div>
+    <details style="margin-top:14px"><summary><b>Demo login details for judges</b></summary>
+     <p class="note">Worker: <b>C-07</b> / <b>clean07</b> (any C-ID with clean + its number). Supervisor: <b>S-01</b> / <b>super01</b>. Admin: <b>A-01</b> / <b>admin01</b>.</p>
+     <p class="note">With the live backend connected, these are real Supabase accounts. In demo mode, passwords are checked against stored hashes, and 3 wrong tries lock the form for 30 seconds. A real deployment checks passwords on a server and adds OTP.</p></details>
+   </div></div>
+ </div></section>
+</main>
+
+<!-- ================= MAP ================= -->
+<style>
+.mapw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:860px){.mapw{grid-template-columns:minmax(0,1fr)}}
+#mapEl{height:min(68vh,560px);border-radius:16px;border:1px solid var(--line);background:var(--card);z-index:1}
+.leaflet-container{font:inherit}
+.leaflet-tooltip.pl{font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px;box-shadow:none;border:1px solid #d4eef6;color:#03045e}
+.mlist{display:grid;gap:8px;max-height:min(68vh,560px);overflow:auto;align-content:start}
+.mi{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer;border:2px solid transparent;text-align:left;width:100%;min-height:0;font-size:15px}
+.mi[aria-pressed=true]{border-color:var(--teal)}
+.mi b.sc{font:800 22px Archivo,sans-serif}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:10px}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.near{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}
+</style>
+<main id="p-map" data-page="map" hidden>
+ <section class="band"><div class="wrap">
+  <h2>Public toilets in Pune</h2>
+  <p class="mut">Real public toilet locations in Pune, coloured by their live health score. Tap a pin or a name to see details.</p>
+  <div class="card" style="margin-top:14px"><div class="near"><label for="mNear">Find the nearest clean toilet. I am near:<select id="mNear"></select></label><button class="pri" id="mGo">Find</button></div><p class="note" id="mRes" role="status"></p></div>
+  <div class="mapw"><div><div id="mapEl" role="region" aria-label="Map of public toilets"></div>
+   <div class="legend"><span><i style="background:var(--ok)"></i>Good</span><span><i style="background:var(--warn)"></i>Needs attention</span><span><i style="background:var(--bad)"></i>Clean now</span><span><i style="background:#8a94a6"></i>Closed</span><span class="note" id="mNote"></span></div></div>
+   <div><div class="mlist" id="mList"></div></div></div>
+  <div class="card" style="margin-top:16px" id="mDet"></div>
+  <p class="note" style="margin-top:12px">Locations: Swargate and Shivajinagar (Wakdewadi) MSRTC bus stations, Pune Railway Station, PMC's smart-toilet site at Katraj Chowk, and sites where PMC's pink "Ti" women's toilet buses have been stationed, as reported in local news. Pins sit at the landmark, not the exact door. Not every Ti bus may be running today, and PMC's new smart toilets were still being built in 2026. Live scores, counts and cleaners are simulated. Map tiles © Esri and © OpenStreetMap contributors.</p>
+ </div></section>
+</main>
+
+<!-- ================= AI PREDICTIVE CLEANING ================= -->
+<style>
+.aihero{background:linear-gradient(135deg,var(--hd) 0%,var(--bg) 75%);color:var(--ink)}
+.aihero p{color:var(--mut);max-width:46em}
+.aitabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.aitabs a{flex:none;background:var(--bg);border:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:10px;padding:10px 14px;font-size:14.5px}
+.aisec{scroll-margin-top:120px}
+.aisec h2 .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;font-size:17px;margin-right:8px;vertical-align:middle}
+.pred{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin-top:14px}
+.pc{background:var(--card);border-radius:12px;padding:14px;display:grid;gap:6px}
+.pc .when{font:800 28px Archivo,sans-serif}
+.tl{position:relative;height:10px;border-radius:6px;background:var(--line);overflow:hidden}.tl i{position:absolute;inset:0 auto 0 0;background:var(--teal)}
+.mx{display:grid;gap:2px;font-size:12.5px;min-width:560px}
+.mx>*{padding:6px 4px;text-align:center;border-radius:4px}
+.mx .h{color:var(--mut);font-weight:600}
+.mx .rl{text-align:left;font-weight:500}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:8px}
+.eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}
+.eq div{background:var(--card);border-radius:12px;padding:12px}
+.sch{display:grid;gap:12px;margin-top:14px}
+.lane{background:var(--card);border-radius:12px;padding:12px 14px}
+.track{position:relative;height:34px;background:var(--bg);border-radius:8px;margin-top:8px;overflow:hidden}
+.job{position:absolute;top:3px;bottom:3px;border-radius:6px;background:var(--teal);color:#fff;font-size:11.5px;display:flex;align-items:center;padding:0 4px;white-space:nowrap;overflow:hidden}
+.job.late{background:var(--acc)}
+.cmp{display:grid;grid-template-columns:150px minmax(0,1fr) 80px;gap:10px;align-items:center;margin-top:8px}
+.cmp .bar{height:18px}
+</style>
+<main id="p-ai" data-page="ai" hidden>
+ <section class="aihero band"><div class="wrap">
+  <h2 style="font-size:clamp(30px,4.4vw,48px);color:var(--ink)">AI-based predictive cleaning system</h2>
+  <p>The AI learns from usage counts, sensors, user reports and inspection records. It predicts when each toilet will need cleaning, finds problems that keep coming back, watches every repair, and builds the day's cleaning plan for each cleaner.</p>
+  <div class="aitabs"><a href="#ai" data-jump="aiIdea">The idea</a><a href="#ai" data-jump="aiPred">1 · Predict cleaning needs</a><a href="#ai" data-jump="aiProb">2 · Frequent problems</a><a href="#ai" data-jump="aiMaint">3 · Maintenance monitor</a><a href="#ai" data-jump="aiSched">4 · Optimised schedule</a></div>
+ </div></section>
+
+
+ <section class="band aisec" id="aiIdea"><div class="wrap">
+  <div class="card" style="background:var(--hd);border-left:6px solid var(--acc)"><h3 style="font-size:clamp(20px,2.4vw,26px)">We don't wait for someone to complain that the toilet is dirty. We predict when it will need cleaning and act before it happens.</h3></div>
+  <h2 style="margin-top:28px">A · What we collect</h2>
+  <p class="mut">Facility usage patterns for each toilet. Live values below are for: <b id="aiColN"></b></p>
+  <div class="chips" id="aiColC" style="margin:10px 0"></div>
+  <div class="stat" id="aiCol"></div>
+  <p class="note" style="margin-top:8px"><a href="#usage">See detailed usage patterns: hourly forecast, weekly heatmap, door, lock and flush counts →</a></p>
+
+  <h2 style="margin-top:28px">B · How the AI uses it</h2>
+  <div class="steps" id="aiUse"></div>
+
+  <h2 style="margin-top:28px">C · Collected without cameras</h2>
+  <p class="mut">Privacy first: nothing inside the toilet can see or hear anyone. Every signal is a count or a reading.</p>
+  <div class="eq" id="aiNoCam"></div>
+
+  <h2 style="margin-top:28px">D · How it works, start to finish</h2>
+  <div class="scroll"><div id="aiFlow" style="display:flex;gap:8px;align-items:stretch;min-width:760px;margin-top:10px"></div></div>
+ </div></section>
+ <section class="band aisec" id="aiPred" style="padding-top:0"><div class="wrap">
+  <h2><span class="n">1</span>Predict cleaning requirements</h2>
+  <p class="mut">For every toilet the model projects uses and smell minute by minute from the usage forecast, and tells you when it will cross its use limit or smell threshold.</p>
+  <div class="pred" id="aiP"></div>
+  <p class="note">Model inputs: hour, day of week, festival and market days, weather, transport arrivals, current counts and sensor trend. Sample forecast.</p>
+ </div></section>
+
+ <section class="band aisec" id="aiProb" style="padding-top:0"><div class="wrap">
+  <h2><span class="n">2</span>Frequently reported hygiene problems</h2>
+  <p class="mut">Last 7 days of reports from every channel (sample history), grouped by toilet and problem. Darker cells are reported more often.</p>
+  <div class="card" style="margin-top:14px"><div class="scroll"><div class="mx" id="aiMx"></div></div></div>
+  <h3 style="margin-top:20px">Recurring problems and likely causes</h3>
+  <div id="aiRec"></div>
+  <div class="g2" style="margin-top:20px">
+   <div class="card"><h3>When problems are reported</h3><div id="aiHr" style="margin-top:10px"></div></div>
+   <div class="card"><h3>How they are reported</h3><div id="aiCh" style="margin-top:10px"></div></div>
+  </div>
+ </div></section>
+
+ <section class="band aisec" id="aiMaint" style="padding-top:0"><div class="wrap">
+  <h2><span class="n">3</span>Monitor facility maintenance</h2>
+  <div class="kpis" id="aiMK" style="margin-top:12px"></div>
+  <h3 style="margin-top:20px">Equipment health</h3>
+  <div class="chips" id="aiEqC" style="margin-top:10px"></div>
+  <div class="eq" id="aiEq"></div>
+  <h3 style="margin-top:20px">Repeat breakdowns this month</h3>
+  <div id="aiRb"></div>
+ </div></section>
+
+ <section class="band aisec" id="aiSched" style="padding-top:0"><div class="wrap">
+  <h2><span class="n">4</span>Recommended cleaning schedule</h2>
+  <p class="mut">Built from the predictions above. Each cleaning is placed about 10 minutes before a toilet needs it, then shared between cleaners so travel and waiting are lowest. Recalculated every few minutes.</p>
+  <div class="row" style="margin-top:12px"><button class="pri" id="aiSend">Send schedule to cleaners</button><span class="note" id="aiSendM" role="status"></span></div>
+  <div class="sch" id="aiS"></div>
+  <div class="card" style="margin-top:16px"><h3>Fixed timetable vs AI schedule, rest of today</h3><p class="note">Fixed timetable: every toilet cleaned at 9, 12, 15, 18 and 21. Minutes a toilet spends over its use limit before being cleaned:</p><div id="aiCmp"></div></div>
+ </div></section>
+</main>
+
+<!-- ================= WORKER ================= -->
+<style>
+.flow{display:flex;gap:4px;margin:12px 0}.flow i{flex:1;height:6px;border-radius:4px;background:var(--line)}.flow i.on{background:var(--teal)}
+.ck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:38px;padding:0 10px;font-size:13px;background:var(--bg)}
+.seg button[aria-pressed=true].o{background:var(--ok);color:#fff}.seg button[aria-pressed=true].f{background:var(--warn);color:#1b1300}.seg button[aria-pressed=true].x{background:var(--bad);color:#fff}
+</style>
+<main id="p-worker" data-page="worker" hidden>
+ <section class="band"><div class="wrap" id="wBody"></div></section>
+</main>
+
+<!-- ================= SUPERVISOR ================= -->
+<main id="p-supervisor" data-page="supervisor" hidden>
+ <section class="band"><div class="wrap" id="svBody"></div></section>
+</main>
+
+<style>
+#pop{position:fixed;z-index:40;min-width:230px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;display:none;max-height:80vh;overflow:auto}
+#pop.on{display:grid}#pop button{border:0;background:none;justify-content:flex-start;width:100%}#pop button:hover{background:var(--card)}
+#pop .lb{font-size:12px;color:var(--mut);padding:8px 16px 2px}#pop hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+#mod{position:fixed;inset:0;background:#0008;z-index:50;display:none;place-items:center;padding:16px}#mod.on{display:grid}
+#mod .box{background:var(--bg);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:60;max-width:90vw}
+</style>
+<div id="pop" role="menu"></div>
+<div id="mod" role="dialog" aria-modal="true"><div class="box" id="modBox"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LV={High:{lim:40,rate:38,dur:22},Medium:{lim:50,rate:24,dur:15},Low:{lim:60,rate:12,dur:10}};
+const CATS=['No water','Bad smell','Dirty toilet','No soap/tissue','Wet floor','Broken lock','No light','Bin full'];
+const MODES=['QR icons','QR text','QR voice','QR photo','Button panel','Phone line','Attendant'];
+const ICON={'No water':'M12 3C12 3 5 11 5 15a7 7 0 0 0 14 0C19 11 12 3 12 3zM4 4l16 16','Bad smell':'M6 20c0-4 3-4 3-8s-3-4-3-8M12 20c0-4 3-4 3-8s-3-4-3-8M18 20c0-4 3-4 3-8s-3-4-3-8','Dirty toilet':'M5 4h14v6H5zM7 10c0 6 2 8 5 8s5-2 5-8M9 21h6','No soap/tissue':'M7 8h10v12H7zM10 8V5h4v3M14 5h3','Wet floor':'M3 20h18M8 16c0-2 2-3 2-5 0 2 2 3 2 5a2 2 0 0 1-4 0zM15 14c0-1.5 1.5-2.5 1.5-4 0 1.5 1.5 2.5 1.5 4a1.5 1.5 0 0 1-3 0z','Broken lock':'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0M12 14v3','No light':'M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11zM4 4l16 16','Bin full':'M5 7h14l-1 13H6zM9 7V4h6v3M3 7h18M9 11v5M15 11v5'};
+const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const peak=h=>h<5?0.1:h<7?0.4:h<10?1.6:h<12?0.9:h<16?0.6:h<18?0.9:h<21?1.5:h<23?0.6:0.2;
+const dayF=[1.05,1,1,1.1,1.15,1.25,0.8];
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CHECK={Cleanliness:['Floor','Toilet seat / pan','Urinal','Washbasin','Mirror','Drain'],'Supplies refilled':['Water','Soap','Tissue','Sanitary pads','Dustbin emptied','Disinfectant'],'Working condition':['Flush','Tap','Door lock','Light','Exhaust fan']};
+const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+
+const mk=(id,name,sec,lv,o)=>Object.assign({id,name,sec,lv,uses:0,door:0,flush:0,smell:15,water:80,bin:20,hum:55,soap:80,wet:false,light:true,fault:false,flushBroken:false,closed:false,open:[],cleaner:null,today:0},o);
+function fresh(){
+ const S={min:8*60+10,running:true,speed:1,sel:'T-12',rec:1040,tk:87,cid:240,user:null,filter:'All',mine:[],
+ toilets:[mk('T-12','Swargate Bus Station (MSRTC)','Gents & Ladies','High',{uses:34,smell:58,water:62,bin:55,today:260,lat:18.4990,lng:73.8583,kind:'Bus station',area:'Jedhe Chowk, Swargate'}),
+  mk('T-07','Pune Railway Station','Gents & Ladies','High',{uses:22,smell:30,water:28,bin:40,today:198,soap:18,lat:18.5286,lng:73.8743,kind:'Railway station',area:'Agarkar Nagar'}),
+  mk('T-21','Shivajinagar Bus Station (Wakdewadi)','Gents & Ladies','High',{uses:41,smell:46,water:70,bin:72,wet:true,today:150,flushBroken:true,hum:78,lat:18.5336,lng:73.8521,kind:'Bus station',area:'Wakdewadi, Shivajinagar'}),
+  mk('T-03','Katraj Chowk smart toilet','Accessible','High',{uses:12,smell:18,water:85,bin:20,light:false,today:96,lat:18.4575,lng:73.8676,kind:'PMC smart toilet',area:'Katraj Chowk, Satara Road'}),
+  mk('T-18','Ti bus, Shaniwar Wada','Ladies · Ti bus','Medium',{uses:28,smell:35,water:55,bin:48,today:121,lat:18.5195,lng:73.8553,kind:'Ti women\'s toilet bus',area:'Shaniwar Peth'}),
+  mk('T-24','Ti bus, Sambhaji Park','Ladies · Ti bus','Medium',{uses:19,smell:24,water:66,bin:30,today:88,lat:18.5207,lng:73.8476,kind:'Ti women\'s toilet bus',area:'JM Road, Deccan'}),
+  mk('T-26','Ti bus, Shivajinagar','Ladies · Ti bus','Medium',{uses:25,smell:29,water:48,bin:44,today:104,lat:18.5296,lng:73.8495,kind:'Ti women\'s toilet bus',area:'Shivajinagar bus stop'}),
+  mk('T-33','Ti bus, Vishrantwadi','Ladies · Ti bus','Medium',{uses:16,smell:20,water:72,bin:25,today:70,lat:18.5726,lng:73.8784,kind:'Ti women\'s toilet bus',area:'Vishrantwadi bus stop'}),
+  mk('T-15','Ti bus, Aundh','Ladies · Ti bus','Low',{uses:9,smell:12,water:90,bin:15,today:41,lat:18.5602,lng:73.8075,kind:'Ti women\'s toilet bus',area:'Aundh'}),
+  mk('T-31','Ti bus, Baner','Ladies · Ti bus','Low',{uses:11,smell:14,water:80,bin:18,today:47,lat:18.5590,lng:73.7868,kind:'Ti women\'s toilet bus',area:'Baner Road'})],
+ cleaners:[['C-07','Ramesh Pawar'],['C-11','Sunita Kamble'],['C-02','Anil Shinde'],['C-14','Meena Gaikwad'],['C-09','Rahul More'],['C-05','Pooja Jagtap'],['C-12','Sachin Kale'],['C-16','Kavita Salunkhe']].map(([id,name])=>({id,name,st:'free',t:null,left:0,start:0,trust:90,done:0,ppe:true,present:true})),
+ alerts:[],log:[],tickets:[],hist:[],past:[],sent:false,counts:Object.fromEntries(CATS.map(c=>[c,0])),modes:Object.fromEntries(MODES.map(m=>[m,0]))};
+ for(const t of S.toilets){t.door=Math.round(t.uses*1.06);t.flush=t.flushBroken?Math.round(t.uses*0.7):t.uses-1}
+ Object.assign(S.counts,{'Bad smell':6,'No water':4,'Dirty toilet':5,'Wet floor':3,'No soap/tissue':3,'Bin full':2,'Broken lock':1});
+ Object.assign(S.modes,{'QR icons':9,'QR text':3,'QR voice':4,'QR photo':2,'Button panel':6,'Phone line':1,'Attendant':2});
+ const ck=()=>Object.fromEntries(Object.values(CHECK).flat().map(k=>[k,'OK']));
+ S.log=[
+  {id:1040,t:'T-03',c:'Anil Shinde',cid:'C-02',type:'Routine',reason:'Scheduled check',start:470,end:473,dur:3,res:'Flagged: too short, supervisor to re-check',ck:ck(),ph:2,ppe:true,bef:3,aft:5,sup:'S. Jadhav'},
+  {id:1039,t:'T-07',c:'Meena Gaikwad',cid:'C-14',type:'Complaint',reason:'Complaint #238: No water',start:455,end:477,dur:22,res:'Ticket #87: Flush',ck:Object.assign(ck(),{Flush:'Repair'}),ph:2,ppe:true,bef:2,aft:4,sup:'S. Jadhav'},
+  {id:1038,t:'T-12',c:'Sunita Kamble',cid:'C-11',type:'Routine',reason:'Usage: 40 uses',start:442,end:464,dur:22,res:'Verified clean',ck:ck(),ph:2,ppe:true,bef:2,aft:5,sup:'S. Jadhav'}];
+
+ {let z=7;const rnd=()=>(z=(z*9301+49297)%233280)/233280;
+  const prof={'T-24':{'No soap/tissue':2,'Dirty toilet':1},'T-26':{'No water':3,'Bin full':2},'T-33':{'Dirty toilet':2,'No light':1},'T-31':{'No soap/tissue':1},'T-12':{'Bad smell':4,'Dirty toilet':4,'Bin full':2,'No water':1},'T-07':{'No water':5,'No soap/tissue':3,'Dirty toilet':2,'Broken lock':1},'T-21':{'Wet floor':6,'Bad smell':3,'Dirty toilet':2},'T-03':{'No light':4,'Dirty toilet':1,'Broken lock':1},'T-15':{'No soap/tissue':1,'Dirty toilet':1},'T-18':{'No soap/tissue':4,'Bin full':2,'Broken lock':2,'Bad smell':1}};
+  const hrs=[8,8,9,9,10,12,14,17,18,19,19,20];
+  for(let d=7;d>=1;d--)for(const[id,pr]of Object.entries(prof))for(const[c,w]of Object.entries(pr)){const n=Math.round(w*(0.4+rnd()*0.8)/2);for(let i=0;i<n;i++)S.hist.push({t:id,cat:c,tm:-d*1440+hrs[Math.floor(rnd()*hrs.length)]*60+Math.floor(rnd()*60),mode:MODES[Math.floor(rnd()*MODES.length)]})}
+  S.past=[['T-21','Flush',3,5],['T-21','Flush',11,7],['T-21','Flush',19,4],['T-21','Pipe leak',9,9],['T-03','Light not working',6,26],['T-03','Light not working',15,20],['T-07','Water pump',4,3],['T-07','Water pump',13,6],['T-18','Door lock',8,30],['T-12','Exhaust fan',10,12],['T-12','Tap',21,5],['T-15','Tap',17,4]].map(([t,issue,days,hrs])=>({t,issue,days,hrs}));}
+ S.tickets=[{id:87,t:'T-07',issue:'Flush',tm:477,st:'Open',lvl:'Maintenance team'},{id:86,t:'T-03',issue:'Light not working',tm:400,st:'Open',lvl:'Supervisor'}];
+ const seed=[['T-21','Wet floor','Button panel',-34],['T-07','No water','QR voice',-26],['T-12','Bad smell','QR icons',-18],['T-12','Dirty toilet','Attendant',-9],['T-18','No soap/tissue','QR text',-5]];
+ for(const[id,c,m,d]of seed){const t=S.toilets.find(x=>x.id===id);t.open.push({id:++S.cid,cat:c,tm:S.min+d,mode:m});S.alerts.unshift({tm:S.min+d,t:id,txt:`${c} reported via ${m}`,lvl:'warn'})}
+ return S;
+}
+let S=fresh();
+let sb=null;
+const T=id=>S.toilets.find(t=>t.id===id);
+const tname=t=>`${t.name} (${t.sec})`;
+
+function score(t){
+ if(t.closed)return 0;
+ const L=LV[t.lv].lim;let s=100;
+ s-=35*Math.min(t.uses/L,1);s-=25*t.smell/100;if(t.water<30)s-=15*(30-t.water)/30;
+ if(t.wet)s-=10;if(t.bin>80)s-=8;if(!t.light)s-=6;if(t.soap<15)s-=4;s-=4*Math.min(t.open.length,5);
+ return Math.max(0,Math.round(s));
+}
+const band=s=>s>=70?'ok':s>=45?'warn':'bad';
+const bandTxt={ok:'Good',warn:'Needs attention',bad:'Clean now'};
+function signals(t){const L=LV[t.lv].lim,w=[];if(t.uses>=L)w.push('use limit reached');if(t.smell>65)w.push('smell high');if(t.water<30)w.push('water low');if(t.wet)w.push('wet floor');if(t.bin>80)w.push('bin full');if(!t.light)w.push('light not working');if(t.soap<15)w.push('soap low');if(t.open.length)w.push(t.open.length+' open complaint'+(t.open.length>1?'s':''));return w}
+
+function alert(t,txt,lvl){S.alerts.unshift({tm:S.min,t:t.id,txt,lvl});S.alerts=S.alerts.slice(0,60)}
+function complaint(t,cat,mode,extra={}){
+ const c={id:++S.cid,cat,tm:S.min,mode,...extra};
+ if(extra.far){alert(t,`Report #${c.id} ignored: phone not near the toilet`,'warn');return c}
+ t.open.push(c);if(extra.human)bComplaint(c,t,extra.phone);S.hist.push({t:t.id,cat,tm:S.min,mode});S.counts[cat]=(S.counts[cat]||0)+1;S.modes[mode]++;
+ alert(t,`${cat} reported via ${mode}`,'warn');
+ if(cat==='Bad smell')t.smell=Math.min(100,t.smell+6);if(cat==='Wet floor')t.wet=true;
+ return c;
+}
+function ticket(t,issue,lvl='Maintenance team',human=false){if(S.tickets.some(k=>k.t===t.id&&k.issue===issue&&k.st!=='Fixed'))return;const k={id:++S.tk,t:t.id,issue,tm:S.min,st:'Open',lvl};S.tickets.unshift(k);if(human)bTicket(k);alert(t,`Repair ticket #${S.tk}: ${issue}`,'warn')}
+function assign(t,by){
+ if(t.cleaner||t.closed)return;
+ const c=S.cleaners.find(c=>c.st==='free'&&c.present);
+ if(!c){alert(t,'No free cleaner. Supervisor notified','bad');return}
+ sendC(c,t,by);
+}
+function sendC(c,t,by){c.st='enroute';c.t=t.id;c.left=3+Math.floor(Math.random()*5);t.cleaner=c.id;alert(t,`${by} assigned ${c.name}, arriving in ${c.left} min`,'ok')}
+function startC(c){const t=T(c.t);c.st='cleaning';c.start=S.min;c.left=LV[t.lv].dur;c.form=null;alert(t,`${c.name} scanned QR and started cleaning`,'ok')}
+function finish(c,form){
+ const t=T(c.t),dur=S.min-c.start;
+ const ck=form?.ck||Object.fromEntries(Object.values(CHECK).flat().map(k=>[k,(k==='Light'&&!t.light)||(k==='Flush'&&t.flushBroken)?'Repair':'OK']));
+ const rep=Object.entries(ck).filter(e=>e[1]==='Repair').map(e=>e[0]);
+ const type=form?.type||(t.open.length?'Complaint':'Routine');
+ const reason=t.open.length?`Complaint #${t.open[0].id}: ${t.open[0].cat}`:t.uses>=LV[t.lv].lim?`Usage: ${t.uses} uses`:t.smell>65?'Smell sensor high':'Scheduled check';
+ let res=dur<LV[t.lv].dur/3?'Flagged: too short, supervisor to re-check':(form&&form.ph<2)?'Flagged: photos missing':'Verified clean';
+ if(rep.length){rep.forEach(r=>ticket(t,r,'Maintenance team',!!form));if(!res.startsWith('Flagged'))res=`Ticket #${S.tk}: ${rep.join(', ')}`}
+ const rec={id:++S.rec,t:t.id,c:c.name,cid:c.id,type,reason,start:c.start,end:S.min,dur,res,ck,ph:form?.ph??2,ppe:form?.ppe??true,bef:form?.bef??2,aft:form?.aft??5,sup:'S. Jadhav',note:form?.note||''};S.log.unshift(rec);if(form)bSaveInsp(rec,t);bFixComplaints(t.open);
+ if(t.open.length){alert(t,`${t.open.length} complaint(s) fixed. Users who left a number got a text`,'ok');for(const o of t.open){const m=S.mine.find(x=>x.id===o.id);if(m)m.fixed=S.min}}
+ t.uses=0;t.door=0;t.flush=0;t.smell=8;t.wet=false;t.bin=5;t.open=[];if(t.water<40)t.water=95;if(t.soap<40)t.soap=95;t.cleaner=null;
+ c.st='free';c.t=null;c.done++;if(res.startsWith('Flagged'))c.trust=Math.max(40,c.trust-8);
+}
+function pickCat(t){
+ const w=CATS.map(c=>c==='Bad smell'?t.smell/20:c==='No water'?(t.water<35?4:0.2):c==='Bin full'?(t.bin>75?3:0.2):c==='Wet floor'?(t.wet?3:0.3):c==='No light'?(t.light?0.05:3):c==='No soap/tissue'?(t.soap<20?3:0.3):c==='Dirty toilet'?t.uses/15:0.4);
+ let r=Math.random()*w.reduce((a,b)=>a+b),i=0;while((r-=w[i])>0)i++;return CATS[Math.min(i,CATS.length-1)];
+}
+function tick(){
+ S.min+=1;const h=Math.floor((S.min%1440)/60);
+ for(const t of S.toilets){
+  if(t.closed)continue;
+  const busy=S.cleaners.find(c=>c.t===t.id&&c.st==='cleaning');
+  if(!busy&&!t.real){
+   const r=LV[t.lv].rate*peak(h)/60,n=Math.floor(r)+(Math.random()<r%1?1:0);
+   t.uses+=n;t.today+=n;t.door+=n+(Math.random()<0.06*n?1:0);t.flush+=t.flushBroken?Math.round(n*0.7):n;
+   t.smell=Math.min(100,t.smell+n*0.9+Math.random()*0.3);t.water=Math.max(0,t.water-n*0.6);t.bin=Math.min(100,t.bin+n*0.7);t.soap=Math.max(0,t.soap-n*0.4);
+   t.hum=Math.max(40,Math.min(95,t.hum+(t.wet?0.4:-0.2)));
+   if(!sb&&Math.random()<0.008+(1-score(t)/100)*0.035)complaint(t,pickCat(t),MODES[Math.floor(Math.random()*MODES.length)]);
+  }
+  if(t.water<20){alert(t,'Water tank below 20%. Pump started automatically','bad');t.water+=45}
+  if(!t.light)ticket(t,'Light not working','Supervisor');
+  if((score(t)<45||t.uses>=LV[t.lv].lim||t.smell>75)&&!t.cleaner)assign(t,'AI');
+ }
+ for(const c of S.cleaners){
+  const mine=S.user?.role==='Cleaner'&&S.user.id===c.id;
+  if(c.st==='enroute'&&--c.left<=0&&!mine)startC(c);
+  else if(c.st==='cleaning'&&--c.left<=0&&!mine)finish(c);
+  if(mine&&c.left<0)c.left=0;
+ }
+ for(const k of S.tickets)if(k.st!=='Fixed'&&S.min-k.tm>90&&k.lvl!=='Municipal officer'){k.lvl=k.lvl==='Maintenance team'?'Supervisor':'Municipal officer';k.tm=S.min;alert(T(k.t),`Ticket #${k.id} not fixed in time, escalated to ${k.lvl}`,'bad')}
+ live();
+}
+
+/* ---------- routing ---------- */
+const PAGES=[['home','Home'],['map','Toilet map'],['report','Report a problem'],['ai','AI predictive cleaning'],['dashboard','Dashboard'],['sensors','Sensors'],['inspections','Inspection records'],['worker','Worker'],['supervisor','Supervisor']];
+const GUARD={dashboard:['Admin','Supervisor'],sensors:['Admin','Supervisor'],inspections:['Admin','Supervisor'],usage:['Admin','Supervisor']};
+let want=null;
+let page='home';
+function route(){
+ page=(location.hash||'#home').slice(1);if(!$('p-'+page))page='home';
+ if(GUARD[page]&&!(S.user&&GUARD[page].includes(S.user.role))){want=page;page='login'}
+ document.querySelectorAll('main[data-page]').forEach(m=>m.hidden=m.dataset.page!==page);
+ $('nav').innerHTML=PAGES.map(([k,l])=>`<a href="#${k}"${k===page||(k==='ai'&&page==='usage')?' aria-current="page"':''}>${l}${GUARD[k]&&!(S.user&&GUARD[k].includes(S.user.role))?' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="login needed"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':''}</a>`).join('');
+ enter[page]?.();live();window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+/* ---------- live renders ---------- */
+function live(){
+ $('clock').textContent=hm(S.min);
+ $('who').textContent=S.user?`${S.user.role==='Cleaner'?'Worker':S.user.role}: ${S.user.name}`:'Not logged in';
+ $('play').textContent=S.running?'Pause':'Play';$('play').setAttribute('aria-label',S.running?'Pause simulation':'Play simulation');
+ R[page]?.();
+}
+const R={};const enter={};
+
+/* HOME */
+enter.home=()=>{
+ $('hFour').innerHTML=[['User feedback','What the public reports: icons, text, voice, photo, button panel, phone line, attendant.','M4 5h16v11H8l-4 4z','report'],
+  ['Inspection records','What cleaners do: QR check-in, checklist, before and after photos, verified by supervisors.','M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4','inspections'],
+  ['Usage patterns','How many people use each toilet and when. Rush areas get more cleaning.','M4 20V10M10 20V4M16 20v-7M22 20H2','usage'],
+  ['Sensors','What the toilet itself detects: smell, water, wet floor, bin, light, counts.','M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z','sensors']]
+  .map(([h,p,d,l])=>`<a class="card" href="#${l}" style="text-decoration:none;color:inherit"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></div><h3>${h}</h3><p class="mut" style="font-size:15px">${p}</p></a>`).join('');
+ $('hSteps').innerHTML=['People use the toilet','Sensors count every use, with no cameras','AI predicts when cleaning will be needed','The cleaner gets an alert before it gets dirty','The toilet is cleaned on time, with photo proof','The AI checks the result and keeps learning']
+  .map((s,i)=>`<div class="step"><b>${i+1}</b><span>${s}</span></div>`).join('');
+ $('hFeat').innerHTML=[
+  ['User feedback','report',['QR page, no login, opens in 2 seconds','Icons for people who can\'t read well','Text or voice note in any language','Photo complaints with AI tagging','Women\'s safety checks','Fake report filter with location check','Text message when it\'s fixed','Button panel, phone line and attendant']],
+  ['Inspection records','inspections',['Toilet ID filled by QR scan','Cleaner name and ID from login','Visit type and linked complaint','Start, end and duration','Checklist for cleanliness, supplies, repairs','Before and after photo proof','Truth check against sensors and feedback']],
+  ['AI predictive cleaning','ai',['Predicts when each toilet will need cleaning','Finds problems reported again and again, with likely causes','Monitors every repair, overdue tickets and repeat breakdowns','Builds an optimised cleaning schedule for each cleaner','Compares it with a fixed timetable']],
+  ['Worker app','worker',['Task list sorted by urgency','Scan QR to start','Checklist with OK / fixed / repair','Gloves, mask and boots confirmation','"Unsafe to clean" button']],
+  ['Supervisor','supervisor',['Assign and reassign cleaners','Verify flagged records','Spot checks with rating comparison','Repair tickets and escalation','Cleaner trust score and workload']],
+  ['Usage patterns','usage',['Use counts per hour, day and week','Door, lock and flush counts','Peak and quiet hours','High / medium / low attention','Time per visit and dirt rate','AI forecast and planned cleanings']],
+  ['Sensors and automation','sensors',['MQ-135 smell sensor','IR door counter, lock and flush sensors','Water tank, leak and wet-floor sensors','Humidity, dustbin, soap and light','Fan and pump switch on automatically','SOS button inside']]]
+  .map(([h,l,li])=>`<div class="card"><a href="#${l}"><h3>${h}</h3><ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><span class="go">Open ${h.toLowerCase()} →</span></a></div>`).join('');
+};
+R.home=()=>{
+ $('hClock').textContent=hm(S.min);
+ $('hBoard').innerHTML=S.toilets.map(t=>{const s=score(t),b=band(s);return `<a class="bt" href="#map" data-sel="${t.id}"><b class="s-${b}">${t.closed?'–':s}</b><span>${esc(t.name)}<small>${t.sec} · ${t.closed?'Under maintenance':signals(t).slice(0,2).join(', ')||'All normal'}</small></span><span class="pill ${t.closed?'off':b}">${t.closed?'Closed':bandTxt[b]}</span></a>`}).join('');
+};
+
+/* REPORT */
+let rMode='icons',rPick=new Set(),rStar=0,rAiCat=null;
+const opt=(arr,f,sel)=>arr.map(x=>{const[v,l]=f(x);return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`}).join('');
+enter.report=()=>{
+ for(const id of['rT','pT','kT','aT'])$(id).innerHTML=opt(S.toilets,t=>[t.id,tname(t)],S.sel);
+ $('aC').innerHTML=opt(CATS,c=>[c,c]);
+ $('rIcons').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${rPick.has(c)}">${svgI(c)}${c}</button>`).join('');
+ $('rStars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" aria-pressed="${n<=rStar}" aria-label="${n} of 5">★</button>`).join('');
+ $('pBtns').innerHTML=['No water','Bad smell','No soap/tissue','Dirty toilet','Broken lock','No light'].map(c=>`<button data-c="${c}">${c}</button>`).join('');
+ $('keys').innerHTML=[1,2,3,4,5,6,7,8,9,'*',0,'#'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+ $('kMsg').textContent='Press: 1 No water, 2 Bad smell, 3 Dirty, 4 No soap or tissue, 5 Wet floor, 6 Broken lock, 7 No light, 8 Bin full, 9 Emergency.';
+ womenVis();
+};
+function womenVis(){$('rWomen').hidden=!T($('rT').value).sec.includes('Ladies')}
+R.report=()=>{
+ $('trk').innerHTML=S.mine.slice(0,6).map(m=>{const t=T(m.t),as=!m.fixed&&t.cleaner,st=m.far?0:m.fixed?3:as?2:1;
+  return `<li><div class="row sp"><b>#${m.id} · ${esc(m.cat)}</b><span class="t note">${hm(m.tm)}</span></div><div class="note">${esc(tname(t))} · via ${esc(m.mode)}</div><div class="prog">${[1,2,3].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div><div class="note">${m.far?'Not accepted: phone was not near the toilet':m.fixed?`Fixed at ${hm(m.fixed)}${m.phone?'. Text sent to your phone':''}`:as?'Cleaner on the way':'Registered, waiting for a cleaner'}</div></li>`}).join('')||'<li class="note">Reports you send from this page appear here with live status.</li>';
+};
+$('rT').addEventListener('change',womenVis);
+$('rTabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;rMode=b.dataset.m;
+ $('rTabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-mode]').forEach(d=>d.hidden=d.dataset.mode!==rMode)});
+$('rIcons').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;rPick.has(c)?rPick.delete(c):rPick.add(c);b.setAttribute('aria-pressed',rPick.has(c))});
+$('rStars').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;rStar=+b.dataset.s;$('rStars').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.s<=rStar))});
+function guess(tx){tx=tx.toLowerCase();return /water|pani|paani|पाणी|पानी/.test(tx)?'No water':/smell|vas|बदबू|वास|दुर्गंध/.test(tx)?'Bad smell':/soap|tissue|sabun|साबण|साबुन/.test(tx)?'No soap/tissue':/wet|slip|ओल|गीला|निसरड/.test(tx)?'Wet floor':/lock|kadi|कडी|ताला|लॉक/.test(tx)?'Broken lock':/light|bulb|dark|अंधार|लाइट|अंधेरा/.test(tx)?'No light':/bin|dustbin|kachra|कचरा/.test(tx)?'Bin full':'Dirty toilet'}
+$('rTx').addEventListener('input',()=>{const v=$('rTx').value.trim();rAiCat=v?guess(v):null;$('rTxAi').textContent=v?`AI category: ${rAiCat}`:''});
+$('rVoDemo').addEventListener('click',()=>{rAiCat='No water';$('rVoTxt').innerHTML='Heard: <b>"इथे पाणी नाहीये आणि खूप वास येतोय"</b> (There is no water here and it smells very bad). AI category: <b>No water, Bad smell</b>.';rPick=new Set(['No water','Bad smell'])});
+$('rVo').addEventListener('change',()=>{if($('rVo').files.length){rAiCat='Dirty toilet';$('rVoTxt').textContent='Voice note attached. In the demo, AI tags it as: Dirty toilet.'}});
+$('rPhDemo').addEventListener('click',()=>{rAiCat='Wet floor';$('rPhTxt').innerHTML='AI found in the photo: <b>wet floor</b>, <b>overflowing bin</b>.';rPick=new Set(['Wet floor','Bin full'])});
+$('rPh').addEventListener('change',()=>{if($('rPh').files.length){rAiCat='Dirty toilet';$('rPhTxt').textContent='Photo attached. In the demo, AI tags it as: Dirty toilet.'}});
+$('rGo').addEventListener('click',()=>{
+ const t=T($('rT').value);let cats=[...rPick];
+ if(rMode==='text'){const v=$('rTx').value.trim();if(v)cats=[guess(v)]}
+ if(!cats.length&&rAiCat)cats=[rAiCat];
+ const w=['w1','w2','w3','w4','w5'].filter(i=>!$('rWomen').hidden&&$(i).checked);
+ if(w.includes('w1'))cats.push('Broken lock');if(w.includes('w2'))cats.push('No light');if(w.includes('w3'))cats.push('No soap/tissue');if(w.includes('w4'))cats.push('Bin full');
+ if(!cats.length&&!w.includes('w5')&&!rStar){$('rMsg').textContent='Tap a problem, write one, or give a rating first.';return}
+ const mode={icons:'QR icons',text:'QR text',voice:'QR voice',photo:'QR photo'}[rMode];
+ const far=!$('rNear').checked,phone=$('rPhn').value.trim();
+ if(w.includes('w5')){alert(t,'User reported feeling unsafe. Attendant and supervisor alerted','bad')}
+ const ids=[];
+ for(const c of [...new Set(cats)]){const x=complaint(t,c,mode,{far,phone,human:true});S.mine.unshift({id:x.id,ref:x.ref,t:t.id,cat:c,mode,tm:S.min,phone,far});ids.push('#'+x.id)}
+ if(rStar&&rStar<=2&&!cats.length)complaint(t,'Dirty toilet',mode,{far});
+ $('rMsg').textContent=far?'Not accepted: your phone does not seem to be near this toilet.':`Thank you! Registered ${ids.join(', ')||'your rating'}.${phone?' You will get a text when it is fixed.':''}`;
+ rPick=new Set();rStar=0;rAiCat=null;$('rTx').value='';$('rTxAi').textContent='';['w1','w2','w3','w4','w5'].forEach(i=>$(i).checked=false);enter.report();live();
+});
+let panelLog=[];
+$('p-report').addEventListener('click',e=>{
+ const r=e.target.closest('[data-r]'),p=e.target.closest('#pBtns [data-c]'),k=e.target.closest('[data-k]');
+ if(r||p){const t=T($('pT').value);blink();
+  if(r){if(r.dataset.r==='Dirty'){panelLog.push(S.min);panelLog=panelLog.filter(m=>S.min-m<20);if(panelLog.length>=2){complaint(t,'Dirty toilet','Button panel',{human:true});$('pMsg').textContent='Several "Dirty" presses: complaint registered.';panelLog=[]}else $('pMsg').textContent='"Dirty" counted. One more press confirms a complaint.'}else $('pMsg').textContent=`"${r.dataset.r}" rating counted. Thank you.`}
+  else{complaint(t,p.dataset.c,'Button panel',{human:true});$('pMsg').textContent=`${p.dataset.c} reported from the panel.`}live()}
+ if(k){const t=T($('kT').value),n=+k.dataset.k;
+  if(n===9){alert(t,'Emergency call from the phone line. Attendant alerted','bad');$('kMsg').textContent='Emergency registered. The attendant has been alerted.'}
+  else if(n>=1&&n<=8){const c=complaint(t,CATS[n-1],'Phone line',{human:true});$('kMsg').textContent=`Complaint #${c.id} registered: ${CATS[n-1]}. Thank you for calling.`}
+  live()}
+});
+$('pSos').addEventListener('click',()=>{const t=T($('pT').value);blink();alert(t,'SOS pressed inside. Attendant and supervisor alerted','bad');$('pMsg').textContent='SOS sent. Help is on the way.';live()});
+function blink(){$('led').classList.add('on');setTimeout(()=>$('led').classList.remove('on'),700)}
+$('aGo').addEventListener('click',()=>{const t=T($('aT').value),c=complaint(t,$('aC').value,'Attendant',{human:true});$('aMsg').textContent=`Logged as complaint #${c.id}.`;live()});
+
+/* DASHBOARD */
+R.dashboard=()=>{
+ const sc=S.toilets.filter(t=>!t.closed).map(score),red=sc.filter(s=>s<45).length,openC=S.toilets.reduce((a,t)=>a+t.open.length,0);
+ const busy=S.cleaners.filter(c=>c.st!=='free').length,d=S.log.slice(0,10).map(l=>l.dur),openT=S.tickets.filter(k=>k.st!=='Fixed').length;
+ $('dK').innerHTML=[[red,'need cleaning now',red],[Math.round(sc.reduce((a,b)=>a+b,0)/sc.length),'average health score'],[openC,'open complaints',openC>4],[`${busy}/${S.cleaners.length}`,'cleaners on duty'],[S.log.length,'inspections today'],[d.length?Math.round(d.reduce((a,b)=>a+b)/d.length)+' min':'–','average cleaning time'],[openT,'open repair tickets',openT>2]]
+  .map(([v,l,h])=>`<div class="kpi${h?' hot':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+ $('dF').innerHTML=['All','High','Medium','Low','Needs cleaning'].map(f=>`<button aria-pressed="${S.filter===f}" data-f="${f}">${f==='All'||f==='Needs cleaning'?f:f+' attention'}</button>`).join('');
+ const list=S.toilets.filter(t=>S.filter==='All'||t.lv===S.filter||(S.filter==='Needs cleaning'&&!t.closed&&score(t)<70));
+ $('dCards').innerHTML=list.map(t=>{const s=score(t),b=band(s),L=LV[t.lv].lim,c=S.cleaners.find(x=>x.id===t.cleaner);
+  return `<div class="tc" role="button" tabindex="0" data-id="${t.id}" aria-pressed="${S.sel===t.id}"><div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><b style="line-height:1.25">${esc(t.id)} · ${esc(t.name)}</b><span class="score s-${t.closed?'':b}">${t.closed?'–':s}</span></div>
+   <div class="row sp"><span class="pill ${t.closed?'off':b}">${t.closed?'Under maintenance':bandTxt[b]}</span><span class="note">${t.sec} · ${t.lv}</span></div>
+   <div class="bar"><i class="${t.uses>=L?'over':''}" style="width:${Math.min(100,t.uses/L*100)}%"></i></div>
+   <div class="row sp note"><span>${t.uses}/${L} uses</span><span>${c?esc(c.name.split(' ')[0])+(c.st==='cleaning'?' cleaning':' on the way'):t.open.length?t.open.length+' complaint'+(t.open.length>1?'s':''):''}</span></div></div>`}).join('');
+ const t=T(S.sel),s=score(t),b=band(s),c=S.cleaners.find(x=>x.id===t.cleaner);
+ $('dDet').innerHTML=`<div class="det"><div><h3>${esc(tname(t))}</h3><div class="note">${t.lv} attention · clean after ${LV[t.lv].lim} uses · about ${LV[t.lv].dur} min per cleaning</div></div><div style="text-align:right"><div class="big s-${b}">${t.closed?'–':s}</div><div class="note">Health score</div></div></div>
+  <p>${c?`<b>${esc(c.name)}</b> ${c.st==='cleaning'?'is cleaning now, '+c.left+' min left':'is on the way, '+c.left+' min'}. `:''}${t.closed?'Closed for maintenance.':signals(t).length?'Signals: '+signals(t).join(', ')+'.':'All signals normal.'}</p>
+  <div class="stat" style="margin:10px 0">${[['Uses since cleaning',t.uses],['Smell',t.smell>65?'Bad':t.smell>35?'Noticeable':'Fresh'],['Water tank',Math.round(t.water)+'%'],['Open complaints',t.open.length]].map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+  <div class="note">Latest reports: ${t.open.slice(-3).reverse().map(o=>`${esc(o.cat)} (${esc(o.mode)}, ${hm(o.tm)})`).join('; ')||'none'}</div>
+  <div class="row" style="margin-top:12px"><button class="pri" data-act="assign" ${t.cleaner||t.closed?'disabled':''}>${t.cleaner?'Cleaner assigned':'Assign cleaner'}</button><a class="btn" href="#sensors">Sensors</a><a class="btn" href="#usage">Usage</a><button data-act="close">${t.closed?'Reopen':'Close for maintenance'}</button></div>`;
+ $('dAl').innerHTML=S.alerts.slice(0,25).map(a=>`<li class="${a.lvl}"><div><div>${esc(a.t)}: ${esc(a.txt)}</div><div class="t">${hm(a.tm)}</div></div></li>`).join('')||'<li>No alerts</li>';
+ $('dCl').innerHTML=S.cleaners.map(c=>`<li class="${c.st==='free'?'ok':c.st==='cleaning'?'warn':''}"><div><div>${esc(c.name)} <span class="t">${c.id}</span></div><div class="t">${!c.present?'Absent':c.st==='free'?'Free':c.st==='enroute'?'Going to '+esc(c.t)+', '+c.left+' min':'Cleaning '+esc(c.t)+', '+c.left+' min left'}</div></div><span class="t">${c.done} done</span></li>`).join('');
+ const mx=Math.max(1,...Object.values(S.counts));
+ $('dCat').innerHTML=Object.entries(S.counts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span>${k}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><b>${v}</b></div>`).join('');
+ const tot=Object.values(S.modes).reduce((a,b)=>a+b,0);
+ $('dMode').textContent='Reported via: '+Object.entries(S.modes).filter(e=>e[1]).map(([k,v])=>`${k} ${Math.round(v/tot*100)}%`).join(', ');
+ $('dTk').innerHTML=S.tickets.map(k=>`<tr><td>#${k.id}</td><td>${esc(k.t)}</td><td>${esc(k.issue)}</td><td>${hm(k.tm)}</td><td><span class="pill ${k.st==='Fixed'?'ok':'warn'}">${k.st}</span></td><td>${esc(k.lvl)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">No tickets</td></tr>';
+};
+$('p-dashboard').addEventListener('click',e=>{
+ const f=e.target.closest('[data-f]');if(f){S.filter=f.dataset.f;live();return}
+ const c=e.target.closest('.tc');if(c){S.sel=c.dataset.id;live();return}
+ const a=e.target.closest('[data-act]');if(a){const t=T(S.sel);if(a.dataset.act==='assign')assign(t,'Admin');else{t.closed=!t.closed;alert(t,t.closed?'Closed for maintenance':'Reopened','warn')}live()}
+});
+$('p-dashboard').addEventListener('keydown',e=>{const c=e.target.closest('.tc');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.sel=c.dataset.id;live()}});
+$('hBoard').addEventListener('click',e=>{const a=e.target.closest('[data-sel]');if(a)S.sel=a.dataset.sel});
+
+/* USAGE */
+const chips=(id)=>{$(id).innerHTML=S.toilets.map(t=>`<button data-t="${t.id}" aria-pressed="${S.sel===t.id}">${esc(t.id)} · ${esc(t.name)}</button>`).join('')};
+enter.usage=()=>chips('uChips');
+$('uChips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){S.sel=b.dataset.t;chips('uChips');live()}});
+function plan(t){const L=LV[t.lv],now=Math.floor((S.min%1440)/60),v=[...Array(24)].map((_,h)=>Math.round(L.rate*peak(h)));let acc=t.uses,p=[];
+ for(let h=now;h<24;h++){for(let m=(h===now?S.min%60:0);m<60;m++){acc+=v[h]/60;if(acc>=L.lim){p.push(Math.max(S.min+2,h*60+m-10));acc=0}}}return{v,p,now}}
+R.usage=()=>{
+ const t=T(S.sel),L=LV[t.lv],{v,p,now}=plan(t);
+ const pk=v.map((x,h)=>[x,h]).sort((a,b)=>b[0]-a[0]),q=v.map((x,h)=>[x,h]).filter(x=>x[1]>=6&&x[1]<=22).sort((a,b)=>a[0]-b[0]);
+ $('uStat').innerHTML=[['Uses today',t.today],['Average per day (4 weeks)',Math.round(v.reduce((a,b)=>a+b,0)*1.02)],['Attention level',t.lv],['Use limit',L.lim],['Peak hours',`${pk[0][1]}:00, ${pk[2][1]}:00`],['Quiet hours (deep clean)',`${q[0][1]}:00–${q[0][1]+2}:00`],['Average time per visit',t.sec.includes('Ti')?'4.1 min':'3.2 min'],['Cleanings left today',p.length]]
+  .map(([l,x])=>`<div><b>${esc(x)}</b><span>${l}</span></div>`).join('');
+ const svg=$('uFc'),W=svg.clientWidth||600,H=200,pad=26,bw=(W-pad)/24,mx=Math.max(...v);let g='';
+ v.forEach((x,h)=>{const bh=x/mx*(H-50);g+=`<rect x="${pad+h*bw+1}" y="${H-24-bh}" width="${Math.max(1,bw-2)}" height="${bh}" rx="2" fill="${h<now?'var(--line)':h===now?'var(--acc)':'var(--teal)'}"></rect>`;if(h%3===0)g+=`<text x="${pad+h*bw+bw/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="var(--mut)">${h}:00</text>`});
+ p.forEach((m,i)=>{const x=pad+m/60*bw;g+=`<line x1="${x}" x2="${x}" y1="18" y2="${H-24}" stroke="var(--ink)" stroke-width="${i?1:2}" stroke-dasharray="${i?'2 3':''}" opacity="${i?.5:1}"></line>`});
+ if(p[0]){const x=pad+p[0]/60*bw;g+=`<text x="${Math.min(W-70,x+4)}" y="13" font-size="11" fill="var(--ink)">next ${hm(p[0])}</text>`}
+ g+=`<text x="0" y="22" font-size="11" fill="var(--mut)">${mx}</text>`;svg.innerHTML=g;
+ $('uFcN').textContent=`Bars: expected uses per hour (red is now). Lines: cleanings planned about 10 minutes before ${t.id} reaches ${L.lim} uses.`;
+ const lock=t.uses,mis=t.flush<lock*0.85;
+ $('uCnt').innerHTML=`<div class="stat" style="margin-top:8px">${[['IR door sensor',t.door],['Cubicle lock sensor',lock],['Flush sensor',t.flush]].map(([l,x])=>`<div><b>${x}</b><span>${l}</span></div>`).join('')}</div>
+  <p class="note" style="margin-top:8px">Lock count is the main count. Door counts only entries, visits under 30 seconds are ignored, and counting pauses while a cleaner is inside.</p>
+  <p class="${mis?'s-bad':'s-ok'}" style="font-weight:600">${mis?'Many uses without flushing: flush may be broken or toilet dirty. Repair check suggested.':'Counts match. Usage data is reliable.'}</p>`;
+ if(mis)ticket(t,'Flush not working');
+ const rows=DAYS.map((d,di)=>`<span>${d}</span>`+[...Array(24)].map((_,h)=>{const x=peak(h)*dayF[di]/1.9;return `<i style="background:color-mix(in srgb,var(--teal) ${Math.round(Math.min(1,x)*100)}%,var(--card))" title="${d} ${h}:00"></i>`}).join(''));
+ $('uHeat').innerHTML='<span></span>'+[...Array(24)].map((_,h)=>`<span style="text-align:center">${h%3?'':h}</span>`).join('')+rows.join('');
+ $('uTbl').innerHTML=S.toilets.map(x=>{const l=LV[x.lv];return `<tr><td>${esc(tname(x))}</td><td><span class="pill ${x.lv==='High'?'bad':x.lv==='Medium'?'warn':'ok'}">${x.lv}</span></td><td>${x.today}</td><td>${l.lim}</td><td>${plan(x).p.length}</td><td>${l.dur} min</td><td>dirty after ~${Math.round(l.lim*(x.flushBroken?0.8:0.95))} uses</td></tr>`}).join('');
+ $('uAi').innerHTML=['Collects use counts every hour from the lock, door and flush sensors','Adds context: hour, day, festivals, market days, weather, train and bus arrivals','Learns the pattern with a forecasting model (Prophet or Random Forest)','Predicts when each toilet will reach its use limit','Assigns a cleaner about 10 minutes earlier and suggests staff per area','Compares predictions with real counts every day and keeps learning']
+  .map((s,i)=>`<div class="step"><b>${i+1}</b><span>${s}</span></div>`).join('');
+};
+
+/* AI PREDICTIVE CLEANING */
+const CAUSE={'Wet floor':['Possible pipe or flush leak','Raise a plumbing check, add a floor drain mat'],'No water':['Tank too small or pump failing','Check pump, refill earlier, add a second tank'],'Bad smell':['Drain blockage or weak ventilation','Clean the drain trap, service the exhaust fan'],'No light':['Wiring or fitting fault','Electrician visit, switch to an LED fitting'],'No soap/tissue':['Refills too infrequent','Refill every 3 cleanings instead of daily'],'Dirty toilet':['Use limit too high for this crowd','Lower the use limit by 5'],'Broken lock':['Lock worn out','Replace the lock, not repair'],'Bin full':['Bin too small for the footfall','Use a larger bin, empty at every cleaning']};
+const RATE=t=>h=>LV[t.lv].rate*peak(h)/60;
+function predict(t){
+ if(t.closed)return null;
+ const L=LV[t.lv].lim,r=RATE(t);let u=t.uses,sm=t.smell,m=S.min,why='use limit';
+ if(t.cleaner)return{m:S.min,why:'cleaner already assigned',now:true};
+ if(u>=L||sm>=75||score(t)<45)return{m:S.min,why:u>=L?'use limit reached':sm>=75?'smell threshold reached':'health score low',now:true};
+ for(let i=0;i<1440;i++){const h=Math.floor((m%1440)/60);u+=r(h);sm+=r(h)*0.9;m++;if(u>=L){why='use limit';break}if(sm>=75){why='smell threshold';break}}
+ return{m,why,now:false};
+}
+function aiJump(e){const a=e.target.closest('[data-jump]');if(a){e.preventDefault();$(a.dataset.jump).scrollIntoView({behavior:'smooth'})}}
+$('p-ai').addEventListener('click',aiJump);
+let eqSel='T-21';
+enter.ai=()=>{$('aiEqC').innerHTML=S.toilets.map(t=>`<button data-eq="${t.id}" aria-pressed="${eqSel===t.id}">${esc(t.name)}</button>`).join('')};
+$('aiEqC').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b){eqSel=b.dataset.eq;enter.ai();live()}});
+$('p-ai').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b){const[t,c]=b.dataset.tk.split('|');ticket(T(t),`Recurring: ${c} (${CAUSE[c][0].toLowerCase()})`,'Maintenance team',true);b.disabled=true;b.textContent='Ticket raised';live()}});
+function schedule(){
+ const end=22*60,jobs=[];
+ for(const t of S.toilets){if(t.closed)continue;const L=LV[t.lv],r=RATE(t);let u=t.uses,m=S.min;
+  const p=predict(t);if(p&&p.now&&!t.cleaner){jobs.push({t:t.id,at:S.min,dur:L.dur,why:p.why});u=0;m=S.min+L.dur}
+  for(;m<end;m++){u+=r(Math.floor((m%1440)/60));if(u>=L.lim*0.9){jobs.push({t:t.id,at:Math.max(S.min,m-10),dur:L.dur,why:'before use limit'});u=0;m+=L.dur}}}
+ jobs.sort((a,b)=>a.at-b.at);
+ const lanes=S.cleaners.filter(c=>c.present).map(c=>({c,free:c.st==='free'?S.min:S.min+c.left+(c.st==='enroute'?LV[T(c.t).lv].dur:0),at:c.t,jobs:[]}));
+ for(const j of jobs){let best=null,bs=1e9;for(const l of lanes){const travel=l.at===j.t?0:8,st=Math.max(j.at,l.free+travel);if(st<bs){bs=st;best=l}}
+  if(!best)continue;j.start=bs;j.late=bs-j.at>15;best.jobs.push(j);best.free=bs+j.dur;best.at=j.t}
+ return{jobs,lanes,end};
+}
+function overMinutes(times,t){const L=LV[t.lv],r=RATE(t);let u=t.uses,over=0,k=0;const ts=[...times].sort((a,b)=>a-b);
+ for(let m=S.min;m<22*60;m++){if(k<ts.length&&m>=ts[k]){u=0;k++}u+=r(Math.floor((m%1440)/60));if(u>L.lim)over++}return over}
+R.ai=()=>{
+ /* 1 predictions */
+ const P=S.toilets.map(t=>[t,predict(t)]).sort((a,b)=>(a[1]?.m??1e9)-(b[1]?.m??1e9));
+ $('aiP').innerHTML=P.map(([t,p])=>{if(!p)return `<div class="pc"><b>${esc(tname(t))}</b><span class="pill off">Closed for maintenance</span></div>`;
+  const left=p.m-S.min,risk=left<=0?'bad':left<45?'bad':left<120?'warn':'ok',L=LV[t.lv];
+  return `<div class="pc"><div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><b style="line-height:1.25">${esc(tname(t))}</b><span class="pill ${risk}">${left<=0?'Now':left<45?'Soon':left<120?'Later today':'Fine'}</span></div>
+  <span class="when s-${risk}">${left<=0?'Clean now':'in '+(left>=60?Math.floor(left/60)+' h '+(left%60)+' min':left+' min')}</span>
+  <span class="note">${left<=0?esc(p.why):`Needed at ${hm(p.m)}, when it reaches its ${esc(p.why)}`}</span>
+  <div class="tl" title="Uses so far"><i style="width:${Math.min(100,t.uses/L.lim*100)}%"></i></div>
+  <span class="note">${t.uses}/${L.lim} uses now · smell ${Math.round(t.smell)}/100 · ${t.lv} attention · confidence ${t.lv==='High'?'high':'medium'}</span></div>`}).join('');
+ /* 2 problems */
+ const wk=S.hist.filter(h=>S.min-h.tm<=7*1440);
+ const cnt={};for(const h of wk){const k=h.t+'|'+h.cat;cnt[k]=(cnt[k]||0)+1}
+ const mxv=Math.max(1,...Object.values(cnt));
+ $('aiMx').style.gridTemplateColumns=`150px repeat(${CATS.length},minmax(0,1fr))`;
+ $('aiMx').innerHTML='<span></span>'+CATS.map(c=>`<span class="h">${c}</span>`).join('')+S.toilets.map(t=>`<span class="rl">${esc(SH[t.id][0])}</span>`+CATS.map(c=>{const v=cnt[t.id+'|'+c]||0;return `<span style="background:color-mix(in srgb,var(--acc) ${Math.round(v/mxv*85)}%,var(--card));color:${v/mxv>0.5?'#fff':'var(--ink)'}">${v||''}</span>`}).join('')).join('');
+ const rec=Object.entries(cnt).filter(e=>e[1]>=6).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ $('aiRec').innerHTML=rec.map(([k,v])=>{const[t,c]=k.split('|'),has=S.tickets.some(x=>x.t===t&&x.issue.startsWith('Recurring: '+c)&&x.st!=='Fixed');
+  return `<div class="rec"><div><b>${esc(T(t).name)} · ${esc(c)}: reported ${v} times in 7 days</b><div class="note">Likely cause: ${CAUSE[c][0]}. Recommended: ${CAUSE[c][1]}.</div></div><button ${has?'disabled':''} data-tk="${t}|${c}">${has?'Ticket raised':'Raise ticket'}</button></div>`}).join('')||'<p class="mut">No recurring problems this week.</p>';
+ const hb=[['Morning rush 7–10',7,10],['Late morning 10–13',10,13],['Afternoon 13–17',13,17],['Evening rush 17–21',17,21],['Night 21–7',21,31]].map(([l,a,b])=>[l,wk.filter(h=>{const x=Math.floor((((h.tm%1440)+1440)%1440)/60);const y=x<7?x+24:x;return y>=a&&y<b}).length]);
+ const hm2=Math.max(1,...hb.map(x=>x[1]));
+ $('aiHr').innerHTML=hb.map(([l,v])=>`<div class="cat" style="grid-template-columns:150px minmax(0,1fr) 34px"><span>${l}</span><div class="bar"><i style="width:${v/hm2*100}%"></i></div><b>${v}</b></div>`).join('')+'<p class="note">Most problems come in the rush hours, so the schedule puts extra cleanings just before them.</p>';
+ const ch={};for(const h of wk)ch[h.mode]=(ch[h.mode]||0)+1;const cm=Math.max(1,...Object.values(ch));
+ $('aiCh').innerHTML=Object.entries(ch).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat" style="grid-template-columns:150px minmax(0,1fr) 34px"><span>${esc(k)}</span><div class="bar"><i style="width:${v/cm*100}%;background:var(--teal)"></i></div><b>${v}</b></div>`).join('');
+ /* 3 maintenance */
+ const open=S.tickets.filter(k=>k.st!=='Fixed'),over=open.filter(k=>S.min-k.tm>90||k.lvl!=='Maintenance team');
+ const mttr=Math.round(S.past.reduce((a,b)=>a+b.hrs,0)/S.past.length);
+ $('aiMK').innerHTML=[[open.length,'open repair tickets',open.length>3],[over.length,'overdue or escalated',over.length>0],[S.tickets.filter(k=>k.st==='Fixed').length+S.past.filter(x=>x.days<=30).length,'repairs done this month'],[mttr+' h','average time to fix'],[S.toilets.filter(t=>t.fault).length,'sensor faults',S.toilets.some(t=>t.fault)]]
+  .map(([v,l,h])=>`<div class="kpi${h?' hot':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+ const t=T(eqSel),tk=i=>open.find(k=>k.t===t.id&&new RegExp(i,'i').test(k.issue));
+ const eqs=[['Flush',t.flushBroken||tk('flush')?'bad':'ok',t.flushBroken?'Uses without flushing detected':'Working'],['Light',!t.light||tk('light')?'bad':'ok',!t.light?'Not working, ticket open':'Working'],['Water supply',t.water<30?'warn':'ok',`Tank ${Math.round(t.water)}%`],['Door lock',tk('lock')?'bad':'ok',tk('lock')?'Reported broken':'Working'],['Exhaust fan',t.smell>55||t.hum>75?'warn':'ok',t.smell>55||t.hum>75?'Running on auto':'Off, normal'],['Sensor box',t.fault?'bad':'ok',t.fault?'Fault, data ignored':'All sensors reporting']];
+ $('aiEq').innerHTML=eqs.map(([n,s2,d])=>`<div><span class="note">${n}</span><b style="display:block;font:800 20px Archivo,sans-serif" class="s-${s2}">${s2==='ok'?'OK':s2==='warn'?'Watch':'Fault'}</b><span class="note">${esc(d)}</span></div>`).join('');
+ const rb={};for(const x of S.past){const k=x.t+'|'+x.issue;rb[k]=(rb[k]||0)+1}for(const k of S.tickets){const kk=k.t+'|'+k.issue;rb[kk]=(rb[kk]||0)+1}
+ $('aiRb').innerHTML=Object.entries(rb).filter(e=>e[1]>=2).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const[tt,i]=k.split('|');return `<div class="rec"><div><b>${esc(T(tt).name)} · ${esc(i)}: broke ${v} times in 30 days</b><div class="note">Recommendation: replace the part instead of repairing it again.</div></div><span class="pill ${v>=3?'bad':'warn'}">${v>=3?'Replace':'Watch'}</span></div>`}).join('')||'<p class="mut">No repeat breakdowns.</p>';
+ /* 4 schedule */
+ const{jobs,lanes,end}=schedule(),span=end-S.min;
+ $('aiS').innerHTML=lanes.map(l=>`<div class="lane"><div class="row sp"><b>${esc(l.c.name)} <span class="note">${l.c.id}</span></b><span class="note">${l.jobs.length} cleanings · ${l.jobs.reduce((a,j)=>a+j.dur,0)} min work</span></div>
+  <div class="track">${l.jobs.map(j=>`<span class="job${j.late?' late':''}" style="left:${(j.start-S.min)/span*100}%;width:${Math.max(1.2,j.dur/span*100)}%" title="${hm(j.start)} ${esc(T(j.t).name)}">${SH[j.t][0]}</span>`).join('')}</div>
+  <div class="note" style="margin-top:6px">${l.jobs.slice(0,6).map(j=>`${hm(j.start)} ${SH[j.t][0]}`).join(' · ')}${l.jobs.length>6?` · +${l.jobs.length-6} more`:''}</div></div>`).join('')+`<div class="row sp note"><span>${hm(S.min)}</span><span>${hm(S.min+span/2)}</span><span>22:00</span></div>`;
+ const fixed=[9,12,15,18,21].map(h=>h*60).filter(m=>m>S.min);
+ const fo=S.toilets.filter(t=>!t.closed).reduce((a,t)=>a+overMinutes(fixed,t),0),ao=S.toilets.filter(t=>!t.closed).reduce((a,t)=>a+overMinutes(jobs.filter(j=>j.t===t.id).map(j=>j.start),t),0);
+ const late=jobs.filter(j=>j.late).length,mm=Math.max(1,fo,ao);
+ $('aiCmp').innerHTML=[['Fixed timetable',fo,'var(--bad)'],['AI schedule',ao,'var(--ok)']].map(([l,v,c])=>`<div class="cmp"><span>${l}</span><div class="bar"><i style="width:${v/mm*100}%;background:${c}"></i></div><b>${v} min</b></div>`).join('')+
+  `<p class="note" style="margin-top:10px">${jobs.length} cleanings planned for the rest of today across ${lanes.length} cleaners${late?`, ${late} may start more than 15 minutes late (shown in red), so consider one more cleaner in the rush`:''}.${fo>ao?` The AI schedule cuts time over the limit by ${Math.round((1-ao/Math.max(1,fo))*100)}%.`:''}</p>`;
+ $('aiSendM').textContent=S.sent?`Sent at ${hm(S.sent)}. Cleaners see their next jobs in the worker app.`:'';
+};
+$('aiSend').addEventListener('click',()=>{S.sent=S.min;alert(S.toilets[0],'AI cleaning schedule sent to all cleaners','ok');toast('Schedule sent to cleaners');live()});
+
+/* MAP */
+const LAND=[['Swargate',18.4990,73.8583],['Pune Railway Station',18.5286,73.8743],['Shivajinagar',18.5308,73.8475],['Deccan Gymkhana',18.5167,73.8411],['Shaniwar Wada',18.5195,73.8553],['FC Road',18.5236,73.8410],['Camp, MG Road',18.5158,73.8770],['Kothrud',18.5074,73.8077],['Aundh',18.5590,73.8077],['Baner',18.5590,73.7868],['Vishrantwadi',18.5726,73.8784],['Katraj',18.4575,73.8676]];
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const COL={ok:'#2a9d5c',warn:'#e9a100',bad:'#e5484d'};
+let map=null;const pins={};
+const SH={'T-12':['Swargate','right'],'T-07':['Pune Station','right'],'T-21':['Wakdewadi','right'],'T-03':['Katraj','right'],'T-18':['Shaniwar Wada','bottom'],'T-24':['Sambhaji Park','left'],'T-26':['Shivajinagar','left'],'T-33':['Vishrantwadi','right'],'T-15':['Aundh','top'],'T-31':['Baner','left']};
+enter.map=()=>{
+ $('mNear').innerHTML=opt(LAND,l=>[l[0],l[0]]);
+ if(!window.L){$('mapEl').innerHTML='<p class="mut" style="padding:20px">The map could not load here. Use the list of toilets.</p>';return}
+ if(!map){
+  map=L.map('mapEl',{scrollWheelZoom:false});
+  const SRC=[['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors'}],
+   ['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}]];
+  let si=0,tl=null,te=0;
+  const useSrc=()=>{if(tl)map.removeLayer(tl);te=0;tl=L.tileLayer(SRC[si][0],SRC[si][1]).addTo(map);tl.bringToBack();
+   tl.on('tileerror',()=>{if(++te===4){if(si<SRC.length-1){si++;useSrc()}else $('mNote').textContent='Street background can\'t load here. Pins are at the real locations; open the published site to see streets.'}})};
+  useSrc();
+  for(const t of S.toilets){pins[t.id]=L.circleMarker([t.lat,t.lng],{radius:11,weight:3,color:'#ffffff',fillOpacity:1}).addTo(map).bindTooltip(SH[t.id][0],{permanent:true,direction:SH[t.id][1],className:'pl'}).on('click',()=>{S.sel=t.id;live()})}
+  map.fitBounds(L.latLngBounds(S.toilets.map(t=>[t.lat,t.lng])),{padding:[30,30]});
+ }
+ setTimeout(()=>map.invalidateSize(),60);
+};
+R.map=()=>{
+ for(const t of S.toilets){const p=pins[t.id];if(p){p.setStyle({fillColor:t.closed?'#8a94a6':COL[band(score(t))],radius:S.sel===t.id?16:11});if(S.sel===t.id)p.bringToFront()}}
+ $('mList').innerHTML=S.toilets.map(t=>{const s2=score(t),b=band(s2);return `<button class="mi" data-m="${t.id}" aria-pressed="${S.sel===t.id}"><b class="sc s-${t.closed?'':b}">${t.closed?'–':s2}</b><span><b style="display:block;line-height:1.25">${esc(t.name)}</b><span class="note">${esc(t.kind)} · ${esc(t.sec)}</span></span></button>`}).join('');
+ const t=T(S.sel),s2=score(t),b=band(s2),c=S.cleaners.find(x=>x.id===t.cleaner),l=S.log.find(x=>x.t===t.id);
+ $('mDet').innerHTML=`<div class="det"><div><h3>${esc(t.name)}</h3><div class="note">${esc(t.kind)} · ${esc(t.area)} · ${esc(t.sec)}${t.sec.includes('Ti')?' · usually 8 am–8 pm':''}</div></div><div style="text-align:right"><div class="big s-${b}" style="font-size:40px">${t.closed?'–':s2}</div><span class="pill ${t.closed?'off':b}">${t.closed?'Closed':bandTxt[b]}</span></div></div>
+ <div class="stat" style="margin:12px 0">${[['Last cleaned',l?hm(l.end):'Not today'],['Uses since cleaning',`${t.uses}/${LV[t.lv].lim}`],['Water',Math.round(t.water)+'%'],['Open complaints',t.open.length],['Cleaner',c?(c.st==='cleaning'?'Cleaning now':'On the way'):'–']].map(([a,v])=>`<div><b>${esc(v)}</b><span>${a}</span></div>`).join('')}</div>
+ <div class="row"><a class="btn pri" href="#report" data-rep="${t.id}">Report a problem here</a><a class="btn" href="https://www.openstreetmap.org/?mlat=${t.lat}&mlon=${t.lng}#map=17/${t.lat}/${t.lng}" target="_blank" rel="noopener">Open in OpenStreetMap</a></div>`;
+};
+$('mList').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.sel=b.dataset.m;const t=T(S.sel);if(map)map.panTo([t.lat,t.lng]);live()});
+$('mDet').addEventListener('click',e=>{const a=e.target.closest('[data-rep]');if(a)S.sel=a.dataset.rep});
+$('mGo').addEventListener('click',()=>{const l=LAND.find(x=>x[0]===$('mNear').value);
+ const open=S.toilets.filter(t=>!t.closed).map(t=>[t,km(l[1],l[2],t.lat,t.lng),score(t)]);
+ let pick=open.filter(x=>x[2]>=70);if(!pick.length)pick=open.filter(x=>x[2]>=45);if(!pick.length)pick=open;
+ pick.sort((a,b)=>a[1]-b[1]);const[t,d,s2]=pick[0];S.sel=t.id;
+ $('mRes').textContent=`Nearest clean toilet to ${l[0]}: ${t.name}, about ${d.toFixed(1)} km away, health score ${s2}.${t.sec.includes('Ti')?' Women only.':''}`;
+ if(map)map.panTo([t.lat,t.lng]);live()});
+
+/* AI idea sections */
+{const _ea=enter.ai;enter.ai=()=>{_ea();
+ $('aiUse').innerHTML=[['Learns from visitor data','Uses per hour, day and season from the door, lock and flush sensors'],['Finds patterns','Busy hours, busy days, festivals and market days'],['Learns each toilet\'s dirt rate','How many uses before complaints start, for example about 38 at Swargate'],['Predicts cleaning needs','"Swargate Bus Station will need cleaning at 17:40"'],['Builds a smart cleaning schedule','Sends a cleaner about 10 minutes before and shares work between cleaners'],['Keeps learning','If complaints come soon after a cleaning, the next one moves earlier']]
+  .map(([h,d],i)=>`<div class="step"><b>${i+1}</b><span><strong>${h}.</strong> ${d}</span></div>`).join('');
+ $('aiNoCam').innerHTML=[['IR door counter','Counts entries'],['Cubicle lock sensor','Counts real uses'],['Flush sensor','Confirms each use'],['Water flow sensor','Water used, leaks'],['MQ-135 smell sensor','Ammonia level'],['User reports','QR, panel, phone line']].map(([a,b])=>`<div><b style="display:block">${a}</b><span class="note">${b}</span></div>`).join('')+`<div style="background:var(--hd)"><b style="display:block">No cameras, no microphones</b><span class="note">Inside the toilet</span></div>`;
+ $('aiFlow').innerHTML=['People use the toilet','Sensors count every use','AI predicts when cleaning is needed','The cleaner gets an alert','The toilet is cleaned on time','AI checks the result and learns'].map((x,i,a)=>`<div class="card" style="flex:1;display:grid;gap:6px;align-content:start;padding:14px"><b style="width:32px;height:32px;border-radius:50%;background:${i===a.length-1?'var(--acc)':'var(--teal)'};color:#fff;display:grid;place-items:center;font-family:Archivo">${i+1}</b><span>${x}</span></div>${i<a.length-1?'<span aria-hidden="true" style="align-self:center;color:var(--teal);font-size:22px">→</span>':''}`).join('');
+}}
+$('aiColC').addEventListener('click',e=>{const b=e.target.closest('[data-colt]');if(b){S.sel=b.dataset.colt;live()}});
+function aiCollect(){
+ const t=T(S.sel),{v}=plan(t),pk=v.map((x,h)=>[x,h]).sort((a,b)=>b[0]-a[0]);
+ const today=S.hist.filter(h=>h.t===t.id&&h.tm>=0).length,l=S.log.find(x=>x.t===t.id),after=l?S.hist.filter(h=>h.t===t.id&&h.tm>l.end).length:today;
+ $('aiColN').textContent=t.name;
+ $('aiColC').innerHTML=S.toilets.map(x=>`<button data-colt="${x.id}" aria-pressed="${S.sel===x.id}">${esc(x.name)}</button>`).join('');
+ $('aiCol').innerHTML=[['Visitors today',t.today],['Peak hours',`${pk[0][1]}:00 and ${pk[2][1]}:00`],['Average time per visit',t.sec.includes('Ti')?'4.1 min':'3.2 min'],['Water used today','about '+Math.round(t.today*6)+' L'],['Uses since last cleaning',`${t.uses} of ${LV[t.lv].lim}`],['Complaints today',today],['Smell trend',t.smell>65?'High, rising':t.smell>35?'Rising':'Low'],['Complaints since last cleaning',after]]
+  .map(([a,b])=>`<div><b>${esc(b)}</b><span>${a}</span></div>`).join('');
+}
+{const _ra=R.ai;R.ai=()=>{aiCollect();_ra()}}
+
+/* SENSORS */
+const SENS=[
+ ['uses','IR sensor + magnetic reed switch','Uses since cleaning',0,80,t=>`${t.uses} / ${LV[t.lv].lim}`,'Clean after the use limit'],
+ ['smell','MQ-135 gas sensor','Smell (ammonia)',0,100,t=>t.smell>65?'Bad':t.smell>35?'Noticeable':'Fresh','Early cleaning, turns on the fan'],
+ ['water','Ultrasonic sensor (JSN-SR04T)','Water tank',0,100,t=>Math.round(t.water)+'%','Refill before it runs out'],
+ ['bin','Ultrasonic sensor in bin lid','Dustbin fill',0,100,t=>Math.round(t.bin)+'%','Empty at 80%'],
+ ['hum','DHT22 humidity sensor','Humidity',30,100,t=>Math.round(t.hum)+'%','Damp air, ventilation'],
+ ['soap','IR proximity / load cell','Soap and tissue',0,100,t=>Math.round(t.soap)+'%','Refill alert']];
+const TOG=[['wet','Water leak sensor module','Wet floor','Mop alert before someone slips'],['flushBroken','Flush sensor / YF-S201 flow','Flush problem','Detects no-flush or continuous flushing'],['lightOff','LDR light sensor','Light not working','Safety at night'],['fault','Sensor box','Simulate a sensor fault','Ignore bad data']];
+enter.sensors=()=>{chips('sChips');sensGrid()};
+function sensGrid(){
+ const t=T(S.sel);
+ $('sGrid').innerHTML=SENS.map(([k,n,l,a,b,f,why])=>`<div class="sc"><span class="nm">${n}</span><label for="s_${k}">${l}<span class="v" id="v_${k}">${f(t)}</span><input type="range" id="s_${k}" min="${a}" max="${b}" value="${Math.round(t[k])}"></label><span class="note">${why}</span></div>`).join('')+
+  TOG.map(([k,n,l,why])=>`<div class="sc"><span class="nm">${n}</span><label class="chk" for="s_${k}" style="font-weight:600"><input type="checkbox" id="s_${k}" ${(k==='lightOff'?!t.light:t[k])?'checked':''}>${l}</label><span class="note">${why}</span></div>`).join('')+
+  `<div class="sc"><span class="nm">SOS push button</span><button class="red" id="s_sos">Press SOS</button><span class="note">Alerts the attendant at once</span></div>`;
+}
+$('sChips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){S.sel=b.dataset.t;chips('sChips');sensGrid();live()}});
+$('sGrid').addEventListener('input',e=>{const k=e.target.id.slice(2),t=T(S.sel);
+ if(e.target.type==='range'){t[k]=+e.target.value}else if(k==='lightOff')t.light=!e.target.checked;else t[k]=e.target.checked;
+ if(k==='flushBroken'&&t.flushBroken)t.flush=Math.round(t.uses*0.7);live()});
+$('sGrid').addEventListener('click',e=>{if(e.target.id==='s_sos'){alert(T(S.sel),'SOS pressed inside. Attendant and supervisor alerted','bad');toast('SOS sent');live()}});
+R.sensors=()=>{
+ const t=T(S.sel),s=score(t),b=band(s);
+ $('sName').textContent=tname(t);$('sScore').className='pill '+b;$('sScore').textContent=`Score ${s} · ${bandTxt[b]}`;
+ for(const[k,,,,,f]of SENS){const i=$('s_'+k);if(!i)continue;if(document.activeElement!==i)i.value=Math.round(t[k]);$('v_'+k).textContent=f(t)}
+ const fan=t.smell>55||t.hum>75,pump=t.water<35;
+ $('sAuto').innerHTML=[['Exhaust fan',fan?'ON':'Off',fan?'Smell or humidity high':'Air is fine'],['Water pump',pump?'ON':'Off',pump?'Tank low, filling':'Tank level fine'],['Cleaning trigger',signals(t).length&&!t.closed?'Active':'None',signals(t).join(', ')||'All normal'],['Display outside',`Score ${t.closed?'–':s}`,`Last cleaned ${(()=>{const l=S.log.find(x=>x.t===t.id);return l?hm(l.end):'not today'})()}`]]
+  .map(([a,b2,c])=>`<div><span class="note">${a}</span><b style="display:block;font:800 22px Archivo,sans-serif" class="${b2==='ON'||b2==='Active'?'s-warn':''}">${b2}</b><span class="note">${esc(c)}</span></div>`).join('');
+ $('sHealth').innerHTML=t.fault?'<b class="s-bad">Sensor fault: the smell sensor is sending impossible readings. Its data is ignored and a technician ticket is raised. The score uses feedback and inspections meanwhile.</b>':'All sensors reporting normally. Data every 10 seconds over WiFi.';
+ if(t.fault)ticket(t,'Sensor fault');
+};
+
+/* INSPECTIONS */
+enter.inspections=()=>{$('iT').innerHTML='<option value="">All toilets</option>'+opt(S.toilets,t=>[t.id,tname(t)])};
+R.inspections=()=>{
+ const ft=$('iT').value,fr=$('iR').value;
+ const rows=S.log.filter(l=>(!ft||l.t===ft)&&(!fr||l.res.includes(fr)));
+ $('iTb').innerHTML=rows.map(l=>`<tr tabindex="0" data-r="${l.id}" style="cursor:pointer"><td>#${l.id}</td><td>${esc(l.t)}</td><td>${esc(l.c)} <span class="note">${esc(l.cid)}</span></td><td>${esc(l.type)}</td><td>${esc(l.reason)}</td><td>${hm(l.start)}</td><td>${hm(l.end)}</td><td>${l.dur} min</td><td>${l.ph>=2?'Both':l.ph?'1 photo':'Missing'}</td><td><span class="pill ${/Flag|Re-clean/.test(l.res)?'bad':/Ticket/.test(l.res)?'warn':'ok'}">${esc(l.res)}</span></td></tr>`).join('')||'<tr><td colspan="10" class="mut">No records match.</td></tr>';
+};
+$('iT').addEventListener('change',live);$('iR').addEventListener('change',live);
+const openRec=id=>{const l=S.log.find(x=>x.id==id),t=T(l.t);
+ modal(`<h3>Record #${l.id}</h3><div class="tbl" style="margin-top:10px"><table><tbody>${[['Toilet',tname(t)+' (QR scan)'],['Cleaner',`${l.c} (${l.cid})`],['Supervisor',l.sup],['Visit type',l.type],['Reason',l.reason],['Start / end',`${hm(l.start)} – ${hm(l.end)}`],['Duration',l.dur+' min'],['Condition',`before ${l.bef}/5, after ${l.aft}/5`],['Photos',l.ph>=2?'Before and after, time and location stamped':'Missing'],['Gloves, mask, boots',l.ppe?'Confirmed':'Not confirmed'],['Result',l.res],['Remarks',l.note||'–']].map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>
+ <h4 style="margin-top:14px">Checklist</h4>${Object.entries(CHECK).map(([g,items])=>`<p><b>${g}:</b> ${items.map(i=>`${esc(i)} ${l.ck[i]==='OK'?'✓':l.ck[i]==='Fixed'?'(fixed)':'(needs repair)'}`).join(', ')}</p>`).join('')}`)};
+$('iTb').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r)openRec(r.dataset.r)});
+$('iTb').addEventListener('keydown',e=>{const r=e.target.closest('[data-r]');if(r&&e.key==='Enter')openRec(r.dataset.r)});
+
+/* LOGIN */
+const ACC={'C-07':['Ramesh Pawar','Cleaner','c3f98604'],'C-11':['Sunita Kamble','Cleaner','b9c8670c'],'C-02':['Anil Shinde','Cleaner','99ecb684'],'C-14':['Meena Gaikwad','Cleaner','fe8c8620'],'C-09':['Rahul More','Cleaner','131ade58'],'C-05':['Pooja Jagtap','Cleaner','3e080c30'],'C-12':['Sachin Kale','Cleaner','4ccaea48'],'C-16':['Kavita Salunkhe','Cleaner','ec14c848'],'S-01':['S. Jadhav','Supervisor','30a30fb2'],'S-02':['P. Deshmukh','Supervisor','62e9446e'],'A-01':['Ward officer','Admin','e77761f4']};
+const hh=x=>{let h=0x811c9dc5;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};
+let fails=0,lockUntil=0,fid=0;
+function loginForm(pre='L',title='Log in',hint=''){const k=pre+(++fid);return `<form class="card" data-login style="display:grid;gap:10px;align-content:start"><h3>${title}</h3>${hint?`<p class="mut" style="margin:0">${hint}</p>`:''}
+ <label for="${k}u">User ID<input id="${k}u" autocomplete="username" placeholder="e.g. C-07" required></label>
+ <label for="${k}p">Password<div class="row" style="flex-wrap:nowrap"><input id="${k}p" type="password" autocomplete="current-password" required><button type="button" data-show style="flex:none">Show</button></div></label>
+ <button class="pri">Log in</button><span class="note" role="status" aria-live="polite"></span></form>`}
+enter.login=()=>{$('lForm').innerHTML=loginForm('L','Log in',want?'This page needs a login.':'');$('lWhy').textContent=want?`"${(PAGES.find(p=>p[0]===want)||[,'Usage patterns'])[1]}" is only for ${GUARD[want].map(r=>r.toLowerCase()+'s').join(' and ')}. Please log in.`:'Workers, supervisors and admins log in with their own ID and password.'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(!b)return;const i=b.parentElement.querySelector('input');const sh=i.type==='password';i.type=sh?'text':'password';b.textContent=sh?'Hide':'Show'});
+document.addEventListener('submit',async e=>{const f=e.target.closest('[data-login]');if(!f)return;e.preventDefault();
+ const msg=f.querySelector('[role=status]'),[ui,pi]=f.querySelectorAll('input'),id=ui.value.trim().toUpperCase(),pw=pi.value;
+ const now=Date.now();if(now<lockUntil){msg.textContent=`Too many wrong tries. Try again in ${Math.ceil((lockUntil-now)/1000)} seconds.`;return}
+ const bad=()=>{fails++;pi.value='';if(fails>=3){lockUntil=Date.now()+30000;fails=0;msg.textContent='Incorrect ID or password. Login locked for 30 seconds.'}else msg.textContent=`Incorrect ID or password. ${3-fails} ${3-fails===1?'try':'tries'} left.`;msg.className='note s-bad'};
+ if(sb){msg.className='note';msg.textContent='Checking…';
+  const{data,error}=await sb.auth.signInWithPassword({email:mail(id),password:pw});
+  if(error)return bad();
+  if(!await bProfile(data.user)){await sb.auth.signOut();msg.className='note s-bad';msg.textContent='This account has no staff profile yet. Ask the admin to add it.';return}
+ }else{const a=ACC[id];if(!a||hh('saathi:'+id+':'+pw)!==a[2])return bad();S.user={role:a[1],id,name:`${a[0]} (${id})`}}
+ fails=0;closeMod();toast('Logged in as '+S.user.name);const role=S.user.role;
+ const dest=want&&GUARD[want]?.includes(role)?want:role==='Cleaner'?'worker':role==='Supervisor'?'supervisor':'dashboard';want=null;
+ if(location.hash==='#'+dest)route();else location.hash='#'+dest});
+function logout(){if(sb){sb.auth.signOut();if(bStaffCh){sb.removeChannel(bStaffCh);bStaffCh=null}}S.user=null;want=null;toast('Logged out');location.hash='#home'}
+
+/* WORKER */
+let wForm=null;
+enter.worker=()=>wRender();
+function wRender(){
+ const u=S.user;
+ if(!u||u.role!=='Cleaner'){$('wBody').innerHTML=`<h2>Worker app</h2><p class="mut">Log in as a cleaner to see your tasks.</p><div style="max-width:420px;margin-top:14px">${loginForm('W','Worker login','Use your worker ID, for example C-07.')}</div>`;return}
+ const c=S.cleaners.find(x=>x.id===u.id),t=c.t?T(c.t):null;
+ const todo=S.toilets.filter(x=>!x.cleaner&&!x.closed&&score(x)<70).sort((a,b)=>score(a)-score(b));
+ let body='';
+ if(!c.present)body=`<div class="card"><h3>Mark attendance</h3><p class="mut">Scan the QR code at your duty point to start your shift.</p><button class="pri" data-w="present">Scan QR: start shift</button></div>`;
+ else if(!t)body=`<div class="card"><h3>No task right now</h3><p class="mut">Toilets that need attention, most urgent first:</p>${todo.map(x=>`<div class="row sp" style="padding:10px 0;border-bottom:1px solid var(--line)"><span><b>${esc(tname(x))}</b><br><span class="note">Score ${score(x)} · ${signals(x).join(', ')||'routine'}</span></span><button class="pri" data-w="take" data-t="${x.id}">Take task</button></div>`).join('')||'<p>All toilets are fine.</p>'}</div>`;
+ else if(c.st==='enroute')body=`<div class="card"><div class="flow"><i class="on"></i><i></i><i></i><i></i></div><h3>Go to ${esc(tname(t))}</h3><p class="mut">Reason: ${esc(signals(t).join(', ')||'routine cleaning')}</p><button class="pri" data-w="scan">Scan QR at the toilet and start</button> <button class="red" data-w="unsafe">Unsafe to clean</button></div>`;
+ else{
+  wForm=wForm&&wForm.t===t.id?wForm:{t:t.id,type:t.open.length?'Complaint':'Routine',ck:Object.fromEntries(Object.values(CHECK).flat().map(k=>[k,'OK'])),ppe:false,bef:2,aft:5,phB:false,phA:false,note:''};
+  body=`<div class="card"><div class="flow"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="row sp"><h3>Cleaning ${esc(tname(t))}</h3><span class="pill warn" id="wLeft"></span></div>
+  <div class="tbl" style="margin:12px 0"><table><tbody>${[['Toilet ID','Filled by QR scan: '+t.id],['Cleaner',`${c.name} (${c.id})`],['Started',hm(c.start)],['Linked complaint',t.open.length?t.open.map(o=>'#'+o.id+' '+o.cat).join(', '):'None'],['Uses since last cleaning',t.uses]].map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>
+  <label for="wType">Visit type<select id="wType">${opt(['Routine','Deep clean','Repair','Complaint'],x=>[x,x],wForm.type)}</select></label>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="wB" ${wForm.phB?'checked':''}>Before photo taken (app camera)</label>
+  <label for="wBf" style="margin-top:6px">Before photo<input type="file" id="wBf" accept="image/*"></label>
+  ${Object.entries(CHECK).map(([g,items])=>`<h4 style="margin-top:16px">${g}</h4>${items.map(i=>`<div class="ck"><span>${i}</span><div class="seg" role="group" aria-label="${i}">${[['OK','o'],['Fixed','f'],['Repair','x']].map(([v,cl])=>`<button type="button" class="${cl}" data-ck="${i}" data-v="${v}" aria-pressed="${wForm.ck[i]===v}">${v==='Repair'?'Needs repair':v==='Fixed'?'Fixed now':'OK'}</button>`).join('')}</div></div>`).join('')}`).join('')}
+  <label class="chk" style="margin-top:14px"><input type="checkbox" id="wP" ${wForm.ppe?'checked':''}>I am wearing gloves, mask and boots</label>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="wA" ${wForm.phA?'checked':''}>After photo taken (app camera)</label>
+  <label for="wAf" style="margin-top:6px">After photo<input type="file" id="wAf" accept="image/*"></label>
+  <label for="wN" style="margin-top:10px">Remarks (any language)<textarea id="wN" rows="2">${esc(wForm.note)}</textarea></label>
+  <div class="row" style="margin-top:14px"><button class="pri" data-w="finish">Finish and submit record</button><button class="red" data-w="unsafe">Unsafe to clean</button></div><p class="note" id="wMsg" role="status"></p></div>`;
+ }
+ const mine=S.log.filter(l=>l.cid===c.id);
+ wKey=c.st+c.t+c.present+c.done;
+ $('wBody').innerHTML=`<div class="row sp"><div><h2>Hello, ${esc(c.name.split(' ')[0])}</h2><p class="mut">${c.id} · ${c.present?'On shift':'Not checked in'} · ${c.done} cleanings today · trust score ${c.trust}</p></div><button data-w="out">Log out</button></div>
+ <div class="g2" style="margin-top:14px;align-items:start"><div>${body}</div><div class="card"><h3>My records today</h3>${mine.map(l=>`<p><b>#${l.id} ${esc(l.t)}</b> · ${hm(l.start)}–${hm(l.end)} · <span class="${/Flag/.test(l.res)?'s-bad':'s-ok'}">${esc(l.res)}</span></p>`).join('')||'<p class="mut">None yet.</p>'}<p class="note">Tip: you can speak remarks in Marathi or Hindi in the full app.</p></div></div>`;
+ R.worker();
+}
+let wKey='';
+R.worker=()=>{const c=S.user?.role==='Cleaner'&&S.cleaners.find(x=>x.id===S.user.id);if(c){const k=c.st+c.t+c.present+c.done;if(k!==wKey){wKey=k;if(c.st!=='cleaning'||!wForm){wRender();return}}}if(c&&$('wLeft'))$('wLeft').textContent=`${Math.max(0,S.min-c.start)} min so far · target ${LV[T(c.t).lv].dur} min`};
+$('wBody').addEventListener('click',e=>{
+ const k=e.target.closest('[data-ck]');if(k){wForm.ck[k.dataset.ck]=k.dataset.v;k.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===k));return}
+ const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;
+ if(a==='out')return logout();
+ const c=S.cleaners.find(x=>x.id===S.user.id);
+ if(a==='present'){c.present=true;toast('Shift started at '+hm(S.min))}
+ if(a==='take'){const t=T(b.dataset.t);if(!t.cleaner){c.st='enroute';c.t=t.id;c.left=2;t.cleaner=c.id;alert(t,`${c.name} took this task`,'ok')}}
+ if(a==='scan')startC(c);
+ if(a==='unsafe'){const t=T(c.t);alert(t,`${c.name} marked UNSAFE TO CLEAN. Supervisor alerted`,'bad');ticket(t,'Unsafe condition','Supervisor',true);t.cleaner=null;c.st='free';c.t=null;wForm=null;toast('Supervisor alerted. Stay safe.')}
+ if(a==='finish'){
+  wForm.type=$('wType').value;wForm.ppe=$('wP').checked;wForm.phB=$('wB').checked||$('wBf').files.length>0;wForm.phA=$('wA').checked||$('wAf').files.length>0;wForm.note=$('wN').value;
+  if(!wForm.ppe){$('wMsg').textContent='Please confirm gloves, mask and boots first.';return}
+  finish(c,{...wForm,ph:(wForm.phB?1:0)+(wForm.phA?1:0)});wForm=null;toast('Inspection record submitted')}
+ wRender();live();
+});
+$('wBody').addEventListener('change',e=>{if(!wForm)return;if(e.target.id==='wP')wForm.ppe=e.target.checked;if(e.target.id==='wB')wForm.phB=e.target.checked;if(e.target.id==='wA')wForm.phA=e.target.checked;if(e.target.id==='wType')wForm.type=e.target.value});
+$('wBody').addEventListener('input',e=>{if(wForm&&e.target.id==='wN')wForm.note=e.target.value});
+
+/* SUPERVISOR */
+enter.supervisor=()=>svRender();
+function svRender(){
+ const u=S.user;
+ if(!u||u.role!=='Supervisor'){$('svBody').innerHTML=`<h2>Supervisor</h2><p class="mut">Log in as a supervisor to manage your area.</p><div style="max-width:420px;margin-top:14px">${loginForm('V','Supervisor login','Use your supervisor ID, for example S-01.')}</div>`;return}
+ $('svBody').innerHTML=`<div class="row sp"><div><h2>Supervisor: ${esc(u.name)}</h2><p class="mut">Area: Pune central · ${S.toilets.length} toilets · ${S.cleaners.length} cleaners</p></div><button data-sv="out">Log out</button></div>
+ <h3 style="margin:18px 0 10px">Toilets and assignments</h3><div class="tbl"><table class="stack"><thead><tr><th>Toilet</th><th>Score</th><th>Signals</th><th>Cleaner</th><th>Assign / change</th></tr></thead><tbody id="svT"></tbody></table></div>
+ <div class="g2" style="margin-top:20px;align-items:start">
+  <div class="card"><h3>Flagged records to verify</h3><div id="svF"></div></div>
+  <div class="card"><h3>Spot check</h3><p class="mut">Visit a toilet, scan its QR and rate it yourself. A big gap from the cleaner's rating is flagged.</p>
+   <label for="svST">Toilet<select id="svST">${opt(S.toilets,t=>[t.id,tname(t)])}</select></label>
+   <label for="svSR" style="margin-top:10px">Your rating (1–5)<select id="svSR">${opt([5,4,3,2,1],n=>[String(n),String(n)])}</select></label>
+   <button class="pri" data-sv="spot" style="margin-top:10px">Save spot check</button><p class="note" id="svSM" role="status"></p></div>
+ </div>
+ <div class="g2" style="margin-top:20px;align-items:start">
+  <div class="card"><h3>Repair tickets</h3><div id="svK"></div></div>
+  <div class="card"><h3>Cleaners</h3><div id="svC"></div></div>
+ </div>`;
+ R.supervisor();
+}
+R.supervisor=()=>{
+ if(!$('svT'))return;
+ const keep=document.activeElement?.closest?.('#svT');if(keep)return;
+ $('svT').innerHTML=S.toilets.map(t=>{const s=score(t),c=S.cleaners.find(x=>x.id===t.cleaner);return `<tr><td>${esc(tname(t))}</td><td><b class="s-${band(s)}">${t.closed?'–':s}</b></td><td>${esc(signals(t).join(', ')||'Normal')}</td><td>${c?esc(c.name)+' ('+(c.st==='cleaning'?'cleaning':'on the way')+')':'–'}</td><td><div class="row" style="flex-wrap:nowrap"><select aria-label="Cleaner for ${t.id}" id="sva_${t.id}">${opt(S.cleaners.filter(x=>x.st==='free'&&x.present),x=>[x.id,x.name])}</select><button data-sv="assign" data-t="${t.id}">${c?'Change':'Assign'}</button></div></td></tr>`}).join('');
+ const fl=S.log.filter(l=>/Flagged/.test(l.res));
+ $('svF').innerHTML=fl.map(l=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>#${l.id} · ${esc(l.t)} · ${esc(l.c)}</b><div class="note">${esc(l.res)} · ${l.dur} min</div><div class="row" style="margin-top:6px"><button data-sv="ok" data-r="${l.id}">Verified</button><button class="red" data-sv="re" data-r="${l.id}">Re-clean needed</button></div></div>`).join('')||'<p class="mut">Nothing to verify.</p>';
+ $('svK').innerHTML=S.tickets.filter(k=>k.st!=='Fixed').map(k=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>#${k.id} ${esc(k.t)}</b> · ${esc(k.issue)}<br><span class="note">Raised ${hm(k.tm)} · with ${esc(k.lvl)}</span></span><button data-sv="fix" data-k="${k.id}">Mark fixed</button></div>`).join('')||'<p class="mut">No open tickets.</p>';
+ $('svC').innerHTML=S.cleaners.map(c=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(c.name)}</b> <span class="note">${c.id}</span><br><span class="note">${c.st==='free'?'Free':c.st==='enroute'?'Going to '+c.t:'Cleaning '+c.t} · ${c.done} done</span></span><span class="pill ${c.trust>=80?'ok':c.trust>=60?'warn':'bad'}">Trust ${c.trust}</span></div>`).join('');
+};
+$('svBody').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;const a=b.dataset.sv;
+ if(a==='out')return logout();
+ if(a==='assign'){const t=T(b.dataset.t),sel=$('sva_'+t.id),c=S.cleaners.find(x=>x.id===sel.value);if(!c){toast('No free cleaner');return}
+  if(t.cleaner){const old=S.cleaners.find(x=>x.id===t.cleaner);old.st='free';old.t=null;t.cleaner=null}sendC(c,t,'Supervisor')}
+ if(a==='ok'||a==='re'){const l=S.log.find(x=>x.id==b.dataset.r);if(a==='ok')bUpdate('inspections',l.dbId,{result:'Verified by supervisor'});if(a==='ok')l.res='Verified by supervisor';else{l.res='Re-clean ordered by supervisor';bUpdate('inspections',l.dbId,{result:l.res});const t=T(l.t);t.uses=Math.max(t.uses,LV[t.lv].lim);assign(t,'Supervisor')}}
+ if(a==='fix'){const k=S.tickets.find(x=>x.id==b.dataset.k);k.st='Fixed';bUpdate('tickets',k.dbId,{status:'Fixed',fixed_at:new Date().toISOString()});const t=T(k.t);if(/Light/.test(k.issue))t.light=true;if(/Flush/.test(k.issue))t.flushBroken=false;if(/Sensor/.test(k.issue))t.fault=false;alert(t,`Ticket #${k.id} fixed`,'ok')}
+ if(a==='spot'){const t=T($('svST').value),r=+$('svSR').value,l=S.log.find(x=>x.t===t.id);const gap=l?l.aft-r:0;
+  $('svSM').textContent=l?(gap>=2?`Cleaner rated ${l.aft}/5, you rated ${r}/5. Record #${l.id} flagged and re-clean ordered.`:`Matches the cleaner's rating (${l.aft}/5). Record #${l.id} verified.`):'No cleaning record for this toilet today yet.';
+  if(l){if(gap>=2){l.res='Flagged: spot check mismatch';const c=S.cleaners.find(x=>x.id===l.cid);if(c)c.trust=Math.max(40,c.trust-10);assign(t,'Supervisor')}else l.res='Verified by supervisor'}}
+ live();
+});
+
+/* ---------- menu, modal, toast ---------- */
+const pop=$('pop');let tT;
+function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(tT);tT=setTimeout(()=>e.style.display='none',2600)}
+function modal(html){$('modBox').innerHTML=html+'<div class="row" style="justify-content:flex-end;margin-top:14px"><button data-x>Close</button></div>';$('mod').classList.add('on');$('modBox').querySelector('select,input,button')?.focus()}
+function closeMod(){$('mod').classList.remove('on')}
+$('mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-x]'))closeMod()});
+const MENU=()=>[
+ ['Account'],...(S.user?[[`Logged in: ${S.user.name}`,()=>{}],['Log out',logout]]:[['Worker login',()=>modal(loginForm('M','Worker login','Use your worker ID, for example C-07.'))],['Supervisor login',()=>modal(loginForm('M','Supervisor login'))],['Admin login',()=>modal(loginForm('M','Admin login'))]]),['-'],
+ ['Pages'],...PAGES.map(([k,l])=>[l,()=>location.hash='#'+k]),['Usage patterns (detail)',()=>location.hash='#usage'],['-'],
+ ['Backend'],['Backend settings',backendSettings],['-'],
+ ['Simulation'],[`Speed: ${S.speed}× (change)`,()=>{S.speed=S.speed===1?3:S.speed===3?6:1;toast('Speed '+S.speed+'×')}],['Restart the day',()=>{const u=S.user;S=fresh();S.user=u;enter[page]?.();toast('Simulation restarted')}],['Cleaning limits',limits],['How the score works',scoreHelp]];
+function limits(){modal(`<h3>Cleaning limits</h3><p class="mut">Clean after this many uses.</p>${Object.keys(LV).map(k=>`<label for="L${k}" style="margin-top:10px">${k} attention<input id="L${k}" type="number" min="10" max="150" value="${LV[k].lim}"></label>`).join('')}<button class="pri" id="LGo" style="margin-top:12px">Save</button>`);
+ $('LGo').addEventListener('click',()=>{for(const k in LV){const v=+$('L'+k).value;if(v>=10)LV[k].lim=v}closeMod();toast('Limits saved');live()})}
+function scoreHelp(){modal(`<h3>How the health score works</h3><p>Starts at 100. Uses since cleaning, compared with the toilet's limit, take off up to 35 points; smell up to 25; low water up to 15; wet floor 10; full bin 8; broken light 6; low soap 4; each open complaint 4.</p><p><b>70+</b> good · <b>45–69</b> needs attention · <b>below 45</b>, at the use limit or with a bad smell, a cleaner is sent automatically.</p>`)}
+$('more').addEventListener('click',e=>{e.stopPropagation();const items=MENU();
+ pop.innerHTML=items.map((it,i)=>it[0]==='-'?'<hr>':it[1]?`<button role="menuitem" data-i="${i}">${esc(it[0])}</button>`:`<div class="lb">${esc(it[0])}</div>`).join('');pop._i=items;pop.classList.add('on');
+ const r=$('more').getBoundingClientRect();pop.style.top=(r.bottom+6)+'px';pop.style.left=Math.max(8,r.right-pop.offsetWidth)+'px';pop.querySelector('button').focus()});
+pop.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;pop.classList.remove('on');pop._i[+b.dataset.i][1]();live()});
+document.addEventListener('click',e=>{if(!pop.contains(e.target)&&e.target.id!=='more')pop.classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){pop.classList.remove('on');closeMod()}});
+$('play').addEventListener('click',()=>{S.running=!S.running;live()});
+
+/* ---------- BACKEND (Supabase) ----------
+   Paste your project's values here (Supabase → Project Settings → API),
+   or use the ⋮ menu → Backend settings. Leave empty for demo mode.
+   Use the "anon public" key only. Never put the service_role key here. */
+const SUPABASE_URL='https://vdkdcfupvvzzdxcbdsoq.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZka2RjZnVwdnZ6emR4Y2Jkc29xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MDgyODQsImV4cCI6MjExMzE4NDI4NH0.Xr04kmCNl06e_tOzr1gfm-MFnMl9LJSbi2Xzy8v-wIw';
+const BK=(()=>{try{return JSON.parse(localStorage.getItem('ss_backend')||'null')}catch(e){return null}})();
+const B_URL=(BK&&BK.url)||SUPABASE_URL,B_KEY=(BK&&BK.key)||SUPABASE_ANON_KEY;
+const mail=id=>id.toLowerCase()+'@swachhsaathi.app';
+const mkref=()=>Math.random().toString(36).slice(2,11);
+const agoMin=ts=>S.min-Math.max(0,Math.round((Date.now()-Date.parse(ts))/60000));
+let bStaffCh=null,bLastSensorAlert={};
+function setMode(st,err){const e=$('bMode');if(!e)return;
+ e.textContent=st==='live'?'Live backend':st==='error'?'Backend error':'Demo mode';
+ e.className='pill '+(st==='live'?'ok':st==='error'?'bad':'');e.title=err||(st==='live'?'Connected to Supabase':'Using simulated data only')}
+async function bInit(){
+ if(!(B_URL&&B_KEY)){setMode('demo');return}
+ if(!window.supabase){setMode('error','Supabase library could not load');return}
+ try{
+  sb=window.supabase.createClient(B_URL,B_KEY);
+  const{data:ts,error}=await sb.from('toilets').select('*');if(error)throw error;
+  for(const r of ts||[]){const t=T(r.id);if(t)Object.assign(t,{name:r.name??t.name,sec:r.sec??t.sec,lat:r.lat??t.lat,lng:r.lng??t.lng,kind:r.kind??t.kind,area:r.area??t.area})}
+  sb.channel('sensors').on('postgres_changes',{event:'INSERT',schema:'public',table:'sensor_readings'},p=>applySensor(p.new)).subscribe();
+  const{data:{session}}=await sb.auth.getSession();if(session)await bProfile(session.user);
+  setMode('live');setInterval(bTrack,15000);live();
+ }catch(e){console.error(e);sb=null;setMode('error',e.message||String(e));toast('Backend not connected: '+(e.message||e))}
+}
+function applySensor(r){const t=T(r.toilet_id);if(!t)return;
+ const map={uses:'uses',smell:'smell',water:'water',bin:'bin',humidity:'hum',wet:'wet',light:'light'};
+ for(const[k,v]of Object.entries(map))if(r[k]!==null&&r[k]!==undefined)t[v]=r[k];
+ t.real=true;if(!bLastSensorAlert[t.id]||S.min-bLastSensorAlert[t.id]>10){bLastSensorAlert[t.id]=S.min;alert(t,'Live reading received from the sensor box','ok')}live()}
+async function bProfile(user){
+ const{data,error}=await sb.from('profiles').select('staff_id,name,role').eq('user_id',user.id).maybeSingle();
+ if(error||!data)return false;
+ S.user={role:data.role,id:data.staff_id,name:`${data.name} (${data.staff_id})`};
+ await bLoadStaff();return true;
+}
+async function bLoadStaff(){
+ const[c,i,k]=await Promise.all([
+  sb.from('complaints').select('id,toilet_id,category,mode,created_at,client_ref').eq('status','open').order('created_at',{ascending:false}).limit(200),
+  sb.from('inspections').select('*').order('created_at',{ascending:false}).limit(50),
+  sb.from('tickets').select('*').neq('status','Fixed').order('created_at',{ascending:false}).limit(100)]);
+ for(const r of c.data||[])addRemoteComplaint(r,false);
+ for(const r of(i.data||[]).reverse())addRemoteInsp(r);
+ for(const r of k.data||[])if(!S.tickets.some(x=>x.dbId===r.id))S.tickets.push({id:r.id,dbId:r.id,t:r.toilet_id,issue:r.issue,tm:agoMin(r.created_at),st:r.status,lvl:r.level});
+ if(bStaffCh)sb.removeChannel(bStaffCh);
+ bStaffCh=sb.channel('staff')
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'complaints'},p=>{addRemoteComplaint(p.new,true);live()})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'inspections'},p=>{addRemoteInsp(p.new);live()})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'tickets'},p=>{const r=p.new;if(!S.tickets.some(x=>x.dbId===r.id||(x.ref&&x.ref===r.client_ref))){S.tickets.unshift({id:r.id,dbId:r.id,t:r.toilet_id,issue:r.issue,tm:S.min,st:r.status,lvl:r.level});live()}})
+  .subscribe();
+ live();
+}
+function addRemoteComplaint(r,isNew){const t=T(r.toilet_id);if(!t)return;
+ if(t.open.some(o=>o.dbId===r.id||(o.ref&&o.ref===r.client_ref)))return;
+ t.open.push({id:r.id,dbId:r.id,cat:r.category,mode:r.mode,tm:isNew?S.min:agoMin(r.created_at),ref:r.client_ref});
+ if(isNew){S.hist.push({t:t.id,cat:r.category,tm:S.min,mode:r.mode});S.counts[r.category]=(S.counts[r.category]||0)+1;if(S.modes[r.mode]!==undefined)S.modes[r.mode]++;
+  alert(t,`New report from a user: ${r.category} via ${r.mode}`,'bad');toast(`New report: ${r.category} at ${t.name}`)}}
+function addRemoteInsp(r){if(S.log.some(l=>l.dbId===r.id||(l.ref&&l.ref===r.client_ref)))return;
+ S.log.unshift({id:r.id,dbId:r.id,t:r.toilet_id,c:r.cleaner_name,cid:r.cleaner_id,type:r.visit_type,reason:r.reason,start:agoMin(r.started_at),end:agoMin(r.ended_at),dur:r.duration_min,res:r.result,ck:r.checklist||{},ph:r.photos,ppe:r.ppe,bef:r.rating_before,aft:r.rating_after,sup:'',note:r.remarks||''})}
+function bComplaint(c,t,phone){
+ if(!sb)return;c.ref=mkref();
+ sb.rpc('report_problem',{p_toilet:t.id,p_category:c.cat,p_mode:c.mode,p_phone:phone||null,p_ref:c.ref}).then(({data,error})=>{
+  if(error){console.error(error);toast('Report saved here, but not sent to the server');return}
+  c.dbId=data;const m=S.mine.find(x=>x.ref===c.ref);if(m)m.dbId=data;live()});
+}
+async function bTrack(){
+ if(!sb)return;const ids=S.mine.filter(m=>m.dbId&&!m.fixed).map(m=>m.dbId);if(!ids.length)return;
+ const{data}=await sb.rpc('complaint_status',{ids});
+ for(const r of data||[])if(r.status==='fixed'){const m=S.mine.find(x=>x.dbId===r.id);if(m&&!m.fixed)m.fixed=S.min}
+ live();
+}
+function bSaveInsp(rec,t){
+ if(!sb||!S.user)return;rec.ref=mkref();
+ sb.from('inspections').insert({toilet_id:t.id,cleaner_id:rec.cid,cleaner_name:rec.c,visit_type:rec.type,reason:rec.reason,
+  started_at:new Date(Date.now()-rec.dur*60000).toISOString(),ended_at:new Date().toISOString(),duration_min:rec.dur,photos:rec.ph,ppe:rec.ppe,
+  rating_before:rec.bef,rating_after:rec.aft,checklist:rec.ck,result:rec.res,remarks:rec.note,client_ref:rec.ref}).select('id').single()
+  .then(({data,error})=>{if(error){console.error(error);toast('Record not saved to server: '+error.message)}else rec.dbId=data.id});
+}
+function bFixComplaints(list){if(!sb||!S.user)return;const ids=list.map(o=>o.dbId).filter(Boolean);if(ids.length)sb.from('complaints').update({status:'fixed',fixed_at:new Date().toISOString()}).in('id',ids).then(({error})=>error&&console.error(error))}
+function bTicket(k){if(!sb||!S.user)return;k.ref=mkref();sb.from('tickets').insert({toilet_id:k.t,issue:k.issue,level:k.lvl,client_ref:k.ref}).select('id').single().then(({data,error})=>{if(!error)k.dbId=data.id})}
+function bUpdate(table,dbId,vals){if(sb&&S.user&&dbId)sb.from(table).update(vals).eq('id',dbId).then(({error})=>error&&console.error(error))}
+function backendSettings(){
+ modal(`<h3>Backend settings</h3><p class="mut">Connect this app to your Supabase project. Find both values in Supabase → Project Settings → API.</p>
+  <label for="bU" style="margin-top:10px">Project URL<input id="bU" placeholder="https://xxxx.supabase.co" value="${esc(B_URL)}"></label>
+  <label for="bK" style="margin-top:10px">anon public key<input id="bK" placeholder="eyJ..." value="${esc(B_KEY)}"></label>
+  <p class="note">Only the <b>anon public</b> key. Never paste the service_role key. Saved in this browser only; for your GitHub site, put the values at the top of the file instead.</p>
+  <div class="row" style="margin-top:12px"><button class="pri" id="bSave">Save and reload</button><button id="bClear">Use demo mode</button></div>`);
+ $('bSave').addEventListener('click',()=>{try{localStorage.setItem('ss_backend',JSON.stringify({url:$('bU').value.trim(),key:$('bK').value.trim()}))}catch(e){}location.reload()});
+ $('bClear').addEventListener('click',()=>{try{localStorage.removeItem('ss_backend')}catch(e){}location.reload()});
+}
+
+/* ---------- loop ---------- */
+let last=0;
+function loop(ts){if(S.running&&ts-last>1500/S.speed){last=ts;tick()}requestAnimationFrame(loop)}
+const ro=new ResizeObserver(()=>{if(page==='usage')R.usage()});ro.observe($('uFc'));
+function start(d){if(d&&d.toilets)S=d;route();requestAnimationFrame(loop);bInit()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
